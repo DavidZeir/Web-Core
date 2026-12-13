@@ -1,7 +1,7 @@
 import { EnviarAlertaErrorCrítico } from './alertas';
 import { type Contexto, ObtenerOrigenSolicitud, ModoAutenticación, 
 	RegistrarEventoConPrefijo, NombreCookieEstadoGoogle, NombreCookieNonceGoogle, DecodificarBase64Url } from './global';
-import { RutaTrasEntrar } from '../configuracion';
+import { IngresoPorCorreo, RutaTrasEntrar } from '../configuracion';
 import { ObtenerAutenticación, AbrirSesiónEnContexto, CerrarSesiónActual } from './autenticacion';
 import { ObtenerValorCookie, CrearCookie, AgregarCookiesRespuesta } from './cookies';
 import { GenerarTokenAleatorio, ObtenerHmac } from './tokenes';
@@ -234,7 +234,7 @@ export async function ProcesarRespuestaGoogle(contexto: Contexto): Promise<Resul
 				'SELECT IdUsuario FROM Usuarios WHERE Correo = ? LIMIT 1')
 				.bind(correo).first<{ IdUsuario: string; }>();
 
-            if (usuarioConNuevoCorreo && usuarioConNuevoCorreo.IdUsuario !== idUsuario) { // El nuevo correo ya pertenece a otro IdUsuario existente. Se le dice al usuario que ingrese directamente con enlace mágico.
+            if (usuarioConNuevoCorreo && usuarioConNuevoCorreo.IdUsuario !== idUsuario) { // El nuevo correo ya pertenece a otro usuario. Solo se ofrece la alternativa de correo si está activa.
 
                 RegistrarEventoGoogle(contexto, 'CorreoEnOtroUsuario', 'El nuevo correo de Google ya pertenece a otro usuario.',
                     { hmacCorreo, idUsuarioExistente: usuarioConNuevoCorreo.IdUsuario });
@@ -400,7 +400,8 @@ export async function ResponderEntrandoConGoogle(contexto: Contexto, htmlError: 
 		case ResultadoGoogle.EstadoInválido:
 			return ResponderErrorConMarcoLocal(contexto, htmlError, '{{google-estado-inválido}}');
 		case ResultadoGoogle.CorreoNoVerificado:
-			return ResponderErrorConMarcoLocal(contexto, htmlError, '{{google-correo-no-verificado}}');
+			return ResponderErrorConMarcoLocal(contexto, htmlError, IngresoPorCorreo
+				? '{{google-correo-no-verificado}}' : '{{google-correo-no-verificado-sin-alternativa}}');
 		case ResultadoGoogle.ErrorIntercambioToken:
 			return ResponderErrorConMarcoLocal(contexto, htmlError, '{{google-error-intercambio}}', EstadoError.ErrorServidor);
 		case ResultadoGoogle.UsuarioNoActivo:
@@ -408,7 +409,8 @@ export async function ResponderEntrandoConGoogle(contexto: Contexto, htmlError: 
 		case ResultadoGoogle.ErrorSesión:
 			return ResponderErrorConMarcoLocal(contexto, htmlError, '{{autenticación-sesión-error-crear}}', EstadoError.ErrorServidor);
 		case ResultadoGoogle.CorreoEnOtroUsuario:
-			return ResponderErrorConMarcoLocal(contexto, htmlError, '{{google-correo-en-otro-usuario}}');
+			return ResponderErrorConMarcoLocal(contexto, htmlError, IngresoPorCorreo
+				? '{{google-correo-en-otro-usuario}}' : '{{google-correo-en-otro-usuario-sin-alternativa}}');
 		case ResultadoGoogle.Redirigido: // ProcesarRespuestaGoogle nunca devuelve Redirigido, que solo sale de IniciarEntradaConGoogle, así que llegar aquí es un error de programación.
 		default:
 			throw new Error(`Resultado no soportado: ${String(resultado.Resultado)}`);

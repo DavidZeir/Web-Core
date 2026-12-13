@@ -288,10 +288,9 @@ async function ObtenerContextoIdiomas(contexto: Contexto): Promise<DetallesIdiom
 	const textosPredeterminados = ActivarTraducciónHtml
 		? (idioma === IdiomaPredeterminado ? textosIdioma : await CargarTextosIdioma(contexto, IdiomaPredeterminado))
 		: {};
-	const urlOrigen = contexto.Url.origin;
 	const rutaActualCodificada = encodeURIComponent(`${contexto.Url.pathname}${contexto.Url.search}`);
 	const rutaCanónicaSinPrefijo = contexto.Solicitud.headers.get('X-Ruta-Sin-Idioma') ?? contexto.Url.pathname;
-	return { Idioma: idioma, TextosIdioma: textosIdioma, TextosPredeterminados: textosPredeterminados, UrlOrigen: urlOrigen,
+	return { Idioma: idioma, TextosIdioma: textosIdioma, TextosPredeterminados: textosPredeterminados,
 		RutaCanónicaSinPrefijo: rutaCanónicaSinPrefijo, RutaActualCodificada: rutaActualCodificada };
 
 }

@@ -6,7 +6,7 @@ import { EnviarEnlaceMágico } from './correos';
 import { GenerarTokenAleatorio, ObtenerHashToken, ObtenerHmac } from './tokenes';
 import { NotificarUsuarioCreado } from './eventos';
 import * as v from 'valibot';
-import { ObtenerTextoConSustituciones } from './idiomas';
+import { ConstruirRutaConIdioma, ObtenerTextoConSustituciones } from './idiomas';
 import { ResponderConMarco, ResponderErrorConMarco, TipoError, EstadoError, ResponderRedirección,
 	ResponderSoloGetPermitido, ResponderSoloPostPermitido, ResponderSoloGetYPostPermitidos } from './respuestas';
 
@@ -151,7 +151,8 @@ export async function ProcesarSolicitudEnlace(contexto: Contexto, htmlCorreo: st
 
 		try {
 
-			const enlace = new URL('/entrar-con-correo/verificar', ObtenerOrigenSolicitud(contexto));
+			const ruta = ConstruirRutaConIdioma(contexto.Idioma, '/entrar-con-correo/verificar'); // El correo puede abrirse en un navegador con otro idioma.
+			const enlace = new URL(ruta, ObtenerOrigenSolicitud(contexto));
 			enlace.searchParams.set('token', token);
 			parámetrosEnlace.forEach((valor, clave): void => enlace.searchParams.set(clave, valor));
 			await EnviarEnlaceMágico(contexto, correoNormalizado, enlace.toString(), htmlCorreo);

@@ -1,4 +1,4 @@
-import { Sanear, DetallesIdioma, Contexto } from "./global";
+import { Sanear, DetallesIdioma, Contexto, ObtenerOrigenSolicitud } from "./global";
 import { IdiomasSoportados, IdiomaRespaldo } from '../configuracion';
 import { ConstruirRutaConIdioma } from "./idiomas";
 
@@ -26,16 +26,16 @@ function ConstruirEtiquetaCanonical(urlOrigen: string, rutaCanónica: string): s
 }
 
 
-function ConstruirEtiquetasHreflang(detallesIdioma: DetallesIdioma): string {
+function ConstruirEtiquetasHreflang(detallesIdioma: DetallesIdioma, urlOrigen: string): string {
 
 	let etiquetasHreflang = '';
 
 	for (const idioma of IdiomasSoportados) {
-		const href = `${detallesIdioma.UrlOrigen}${ConstruirRutaConIdioma(idioma, detallesIdioma.RutaCanónicaSinPrefijo)}`;
+		const href = `${urlOrigen}${ConstruirRutaConIdioma(idioma, detallesIdioma.RutaCanónicaSinPrefijo)}`;
 		etiquetasHreflang += `<link rel='alternate' hreflang='${idioma}' href='${href}'>`;
 	}
 
-	const hrefRespaldo = `${detallesIdioma.UrlOrigen}${ConstruirRutaConIdioma(IdiomaRespaldo, detallesIdioma.RutaCanónicaSinPrefijo)}`; // El x-default es la versión que los buscadores les muestran a los usuarios cuyo idioma no está en el sitio, y es la del idioma de respaldo, el mismo que ResolverMultidioma les da a esos navegadores.
+	const hrefRespaldo = `${urlOrigen}${ConstruirRutaConIdioma(IdiomaRespaldo, detallesIdioma.RutaCanónicaSinPrefijo)}`; // El x-default es la versión que los buscadores les muestran a los usuarios cuyo idioma no está en el sitio, y es la del idioma de respaldo, el mismo que ResolverMultidioma les da a esos navegadores.
 	etiquetasHreflang += `<link rel='alternate' hreflang='x-default' href='${hrefRespaldo}'>`;
 
 	return etiquetasHreflang;
@@ -43,15 +43,15 @@ function ConstruirEtiquetasHreflang(detallesIdioma: DetallesIdioma): string {
 }
 
 
-function ConstruirUrlAbsolutaImagen(contexto: Contexto, imagen: string): string {
+function ConstruirUrlAbsolutaImagen(urlOrigen: string, imagen: string): string {
 
 	try {
-		return new URL(imagen, contexto.Url.origin).toString();
+		return new URL(imagen, urlOrigen).toString();
 	} catch {
 
-		const origin = contexto.Url.origin.replace(/\/+$/, '');
+		const origen = urlOrigen.replace(/\/+$/, '');
 		const path = imagen.replace(/^\/+/, '');
-		return `${origin}/${path}`;
+		return `${origen}/${path}`;
 
 	}
 
@@ -70,7 +70,7 @@ function ConstruirEtiquetasRedesSociales(título: string, descripción: string, 
 export function RegistrarEtiquetasSeo(contexto: Contexto, transformadorHtml: HTMLRewriter,
 	detallesIdioma?: DetallesIdioma): HTMLRewriter {
 
-	const urlOrigen: string = detallesIdioma?.UrlOrigen ?? contexto.Url.origin;
+	const urlOrigen = ObtenerOrigenSolicitud(contexto); // Usa el mismo dominio que el mapa del sitio aunque la visita llegue por workers.dev. En local conserva el puerto.
 	const rutaCanónica = detallesIdioma ? ConstruirRutaConIdioma(detallesIdioma.Idioma, detallesIdioma.RutaCanónicaSinPrefijo)
 		: contexto.Url.pathname;
 	const etiquetaCanónica = ConstruirEtiquetaCanonical(urlOrigen, rutaCanónica);
@@ -78,7 +78,7 @@ export function RegistrarEtiquetasSeo(contexto: Contexto, transformadorHtml: HTM
 	const datosSeo = contexto.DatosSeo;
 	const títuloSeo = datosSeo ? RealizarSustitucionesSeo(datosSeo.Título, contexto.SustitucionesSeo) : 'Título';
 	const descripciónSeo = datosSeo ? RealizarSustitucionesSeo(datosSeo.Descripción, contexto.SustitucionesSeo) : 'Descripción';
-	const imagenSeo = datosSeo ? ConstruirUrlAbsolutaImagen(contexto,
+	const imagenSeo = datosSeo ? ConstruirUrlAbsolutaImagen(urlOrigen,
 		RealizarSustitucionesSeo(datosSeo.Imagen, contexto.SustitucionesSeo)) : '';
 	const urlSeo = `${urlOrigen}${rutaCanónica}`;
 	const estadoEtiquetasSeo = { canonicalEncontrada: false, headProcesado: false, títuloEncontrado: false,
@@ -137,7 +137,7 @@ export function RegistrarEtiquetasSeo(contexto: Contexto, transformadorHtml: HTM
 					etiquetasSeoPendientes += `<meta name='description' content='${descripciónSeo}'>`;
 				if (!estadoEtiquetasSeo.canonicalEncontrada) etiquetasSeoPendientes += etiquetaCanónica;
 				if (detallesIdioma && IdiomasSoportados.length > 1)
-					etiquetasSeoPendientes += ConstruirEtiquetasHreflang(detallesIdioma);
+					etiquetasSeoPendientes += ConstruirEtiquetasHreflang(detallesIdioma, urlOrigen);
 				if (datosSeo) etiquetasSeoPendientes += ConstruirEtiquetasRedesSociales(títuloSeo, descripciónSeo, imagenSeo, urlSeo);
 				if (etiquetasSeoPendientes) etiquetaFinal.before(etiquetasSeoPendientes, { html: true });
 

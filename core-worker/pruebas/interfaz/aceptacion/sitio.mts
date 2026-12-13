@@ -10,12 +10,12 @@ const Generador = 'Programas/crear-proyecto.mts';
 export const IdentificadorBase = 'bd33deab-065f-47ca-8031-24c55086b20d'; // Solo identifica la D1 simulada de esta prueba.
 export const DominioNuevo = 'puerto.test';
 
-export async function ConSitio(usar: (sitio: string) => Promise<void>, permisosLocales?: string): Promise<void> {
+export async function ConSitio(usar: (sitio: string) => Promise<void>, permisosLocales?: string, ingreso?: string): Promise<void> {
 
 	const carpeta = fs.mkdtempSync(path.join(tmpdir(), 'web-core-')); // El nombre completo de cada prueba produce una ruta demasiado larga para SQLite en Windows.
 	try {
 
-		const sitio = CrearSitio(carpeta, permisosLocales);
+		const sitio = CrearSitio(carpeta, permisosLocales, ingreso);
 		const módulos = path.join(sitio, 'node_modules');
 		fs.symlinkSync(path.resolve('node_modules'), módulos, 'junction'); // Cloudflare busca el complemento de Vite en el propio sitio.
 		try {
@@ -32,7 +32,7 @@ export async function ConSitio(usar: (sitio: string) => Promise<void>, permisosL
 }
 
 
-function CrearSitio(carpeta: string, permisosLocales?: string): string { // Cada prueba usa su propia plantilla pública local.
+function CrearSitio(carpeta: string, permisosLocales?: string, ingreso?: string): string { // Cada prueba usa su propia plantilla pública local.
 
 	const plantilla = path.join(carpeta, 'plantilla');
 	const destino = path.join(carpeta, 'faro');
@@ -58,7 +58,7 @@ function CrearSitio(carpeta: string, permisosLocales?: string): string { // Cada
 		fs.mkdirSync(path.join(destino, '.claude'), { recursive: true }); // Simula la conversación abierta en la carpeta del sitio antes de usar el generador.
 		fs.writeFileSync(path.join(destino, '.claude/settings.local.json'), permisosLocales);
 	}
-	execFileSync(process.execPath, [Generador, '--destino', destino, '--nombre', 'faro', '--nombre-correcto', 'Faro', '--dominio', 'faro.test', '--correo-administrador', 'equipo@oficina.test', '--numero-proyecto', '7034', '--id-base-de-datos', IdentificadorBase], { cwd: plantilla });
+	execFileSync(process.execPath, [Generador, '--destino', destino, '--nombre', 'faro', '--nombre-correcto', 'Faro', '--dominio', 'faro.test', '--correo-administrador', 'equipo@oficina.test', '--numero-proyecto', '7034', '--id-base-de-datos', IdentificadorBase, ...(ingreso ? ['--ingreso', ingreso] : [])], { cwd: plantilla });
 	const sitio = path.join(destino, 'faro-worker');
 	const configuración = path.join(sitio, 'src/configuracion.ts');
 	const original = fs.readFileSync(configuración, 'utf8');

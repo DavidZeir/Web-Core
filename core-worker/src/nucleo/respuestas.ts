@@ -1,6 +1,6 @@
-import { AplicarIdiomaYCanonicalARespuestaHtml, ObtenerTextoEnIdioma } from './idiomas';
-import { ObtenerTipoContenidoDesdeExtensión, Sanear, type Contexto } from './global';
-import { ActivarTraducciónHtml, IdiomasSoportados, NombreSitio } from '../configuracion';
+import { AplicarIdiomaYCanonicalARespuestaHtml, ConstruirRutaConIdioma, ObtenerTextoEnIdioma } from './idiomas';
+import { ObtenerTipoContenidoDesdeExtensión, Sanear, SanearUrl, type Contexto } from './global';
+import { ActivarTraducciónHtml, IdiomasSoportados, IngresoConGoogle, IngresoPorCorreo, NombreSitio } from '../configuracion';
 import { type BaseIssue } from 'valibot';
 import { ActualizarOCrearEtiquetasSeo } from './metadatos';
 import { EstablecerAtributoTema } from './temas';
@@ -315,7 +315,21 @@ export async function VerificarAplicarIdiomaYCanonicalARespuestaHtml(contexto: C
 	const respuestaConIdioma = IdiomasSoportados.length > 1 || ActivarTraducciónHtml
 		? await AplicarIdiomaYCanonicalARespuestaHtml(contexto, respuestaBase)
 		: await ActualizarOCrearEtiquetasSeo(contexto, respuestaBase);
-	return EstablecerAtributoTema(contexto, new HTMLRewriter()).transform(respuestaConIdioma); // El tema va aparte del idioma, porque un sitio de un solo idioma y sin traducción también lo tiene.
+	const transformador = EstablecerAtributoTema(contexto, new HTMLRewriter()); // El tema también se aplica en sitios sin traducción.
+	function ajustarEnlaceIngreso(ruta: string, activo: boolean): void { // Se revisan también los enlaces de los mensajes traducidos, como el de acceso sin sesión.
+
+		transformador.on(`a[href="${ruta}"]`, {
+			element(elemento) {
+				if (activo) elemento.setAttribute('href', SanearUrl(ConstruirRutaConIdioma(contexto.Idioma, ruta)));
+				else elemento.remove();
+			}
+		});
+
+	}
+	ajustarEnlaceIngreso('/entrar', IngresoPorCorreo || IngresoConGoogle);
+	ajustarEnlaceIngreso('/entrar-con-correo', IngresoPorCorreo);
+	ajustarEnlaceIngreso('/entrar-con-google', IngresoConGoogle);
+	return transformador.transform(respuestaConIdioma);
 
 }
 

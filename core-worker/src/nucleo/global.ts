@@ -15,7 +15,8 @@ export interface Entorno extends Cloudflare.Env { // Cloudflare genera los tipos
 	ARCHIVOS_PRIVADOS: R2Bucket; // Bucket de R2 para archivos internos o sensibles del proyecto.
 	CORREOS_RECIBIDOS: R2Bucket; // Bucket de R2 configurado como receptor de correos entrantes para el dominio, necesario para procesar correos relevantes como reportes DMARC o correos administrativos que se quieran procesar desde el Worker.
 	CLAVE_HMAC: string; // Necesario para el enlace mágico. Clave del servidor para generar HMAC de claves de limitación a partir de correo e IP, evitando almacenar correos o IPs en texto plano en los registros de Cloudflare.
-	TOKEN_ENVIO_ENLACES: string; // Necesario para el envío de correos.
+	TOKEN_ENVIO_ENLACES: string; // Solo se exige para enviar con Zoho CPaaS.
+	CORREO: SendEmail; // Solo Cloudflare Email Sending aporta este recurso. El tipo permite compilar también con otro proveedor.
 	ID_CLIENTE_GOOGLE: string; // Necesario para el botón de Google. Client ID de la aplicación registrada en Google Cloud Console.
 	CLAVE_CLIENTE_GOOGLE: string; // Necesario para el botón de Google. Client Secret de la aplicación registrada en Google Cloud Console.
 	CLAVE_IDENTIDAD_USUARIO_API: string; // Clave dedicada para firmar el JWT efímero de identidad delegada del usuario hacia la API.
@@ -60,7 +61,6 @@ export interface DetallesIdioma {
     Idioma: Idioma; // Ejemplo: 'es'. Idioma para traducir contenido, construir canonical y generar hreflang.
     TextosIdioma: Record<string, string>; // Ejemplo: { saludar: 'Hola' }. Diccionario cargado del idioma actual detectado para esta respuesta.
     TextosPredeterminados: Record<string, string>; // Ejemplo: { saludar: 'Hello' }. Diccionario base de respaldo para resolver claves que falten en el idioma actual.
-    UrlOrigen: string; // Ejemplo: 'https://dominio.com'. Origen absoluto actual del sitio, usado para construir URLs SEO completas.
     RutaCanónicaSinPrefijo: string; // Ejemplo: '/saludar'. Ruta canónica sin prefijo de idioma, reutilizada para canonical y hreflang.
     RutaActualCodificada: string; // Ejemplo: '%2Fsaludar%3Fmodo%3Ddemo'. Ruta actual relativa con query codificada para reutilizarla en enlaces internos.
 }

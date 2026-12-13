@@ -23,10 +23,10 @@ Está construido con TypeScript, HTML y HTMX sobre Cloudflare Workers. Cada proy
 
 ## Instalación
 
-Puedes probar tu sitio en tu computador sin una cuenta de Cloudflare.
+Una cuenta gratuita de Cloudflare basta para publicar un sitio básico en `workers.dev` o con tu propio dominio. El registro y la renovación del dominio se pagan aparte.
 
 1. Crea una carpeta vacía para tu sitio en tu computador.
 2. En tu programa de IA, crea un proyecto, selecciona la carpeta de tu sitio y abre una conversación dentro del proyecto. Así podrás ver los archivos y revisar los cambios a medida que la IA trabaja.
-3. En esa conversación, comparte el enlace a [Crear un sitio](Crear%20un%20sitio.md) o adjunta la guía y pega este mensaje.
+3. Pega este mensaje en esa conversación.
 
-> Sigue esta guía y crea un sitio nuevo con Web Core en la carpeta de este proyecto. Pregúntame los datos que necesites y dame el enlace para probarlo en mi computador sin publicarlo.
+> Sigue esta guía y crea un sitio nuevo con Web Core en la carpeta de este proyecto. https://raw.githubusercontent.com/DavidZeir/Web-Core/main/Crear%20un%20sitio.md

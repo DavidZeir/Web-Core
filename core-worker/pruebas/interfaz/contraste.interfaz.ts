@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { IngresoPorCorreo, IngresoConGoogle } from '../../src/configuracion';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -47,6 +48,10 @@ for (const ruta of ListarPáginas()) {
 
 			if (tema === 'alternativo') await context.addCookies([{ name: 'tema', value: 'alternativo', url: baseURL }]);
 			let respuesta = await page.goto(ruta);
+			if (ruta === '/entrar' && !IngresoPorCorreo && !IngresoConGoogle) { // Una página de ingreso desactivada no debe estar disponible en ninguno de los temas.
+				expect(respuesta?.status()).toBe(404);
+				return;
+			}
 			const pidióEntrar = respuesta?.status() !== 200 || new URL(page.url()).pathname !== ruta; // Primero se abre sin sesión, para medir las páginas públicas como las ve quien no ha entrado.
 			if (pidióEntrar) {
 

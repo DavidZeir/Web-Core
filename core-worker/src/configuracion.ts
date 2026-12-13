@@ -27,7 +27,14 @@ export const IdiomaRespaldo: Idioma = 'en'; // Idioma para los navegadores que p
 
 export const ActivarTraducciónHtml: boolean = true; // Controla el reemplazo de claves '{{clave}}' dentro de HTML marcado con 'trad'. Si es verdadero, se cargan los diccionarios y se sustituyen textos y atributos traducibles. Si es falso, el HTML se muestra como viene sin reemplazos y el rendimiento es ligeramente superior. Usualmente este valor es verdadero si hay más de un idioma soportado. Puede ser falso o verdadero con un solo idioma: verdadero, si se quieren centralizar los textos del sitio en el archivo de localización textos/xx.json correspondiente al idioma predeterminado o falso, si se quiere usar el HTML directo y mayor rendimiento.
 
-export const ServicioCorreoActivo: `${ServicioCorreo}` = 'ZeptoMail'; // El tipo valida el proveedor de los correos sin cargar el enum en Node. Cuando CloudflareEmail salga de beta se debe configurar en núcleo/correos.ts antes de usarlo.
+export const IngresoPorCorreo: boolean = true; // Habilita la solicitud, la verificación y la confirmación de los enlaces de ingreso.
+
+export const IngresoConGoogle: boolean = true; // Habilita la salida a Google y el regreso al sitio.
+
+export const ServicioCorreoActivo: `${ServicioCorreo}` | null = 'ZohoCPaaS'; // 'ZohoCPaaS' o 'CloudflareEmail' también sirven para avisos sin ingreso. Con null no se envían correos.
+
+if (IngresoPorCorreo && !ServicioCorreoActivo)
+	throw new Error('Para activar IngresoPorCorreo, configura ServicioCorreoActivo con ZohoCPaaS o CloudflareEmail.');
 
 export const MáximosCarácteresTítuloSeo: number = 70; // Límite de calidad para evitar títulos SEO demasiado largos en rutas canónicas indexables por buscadores.
 

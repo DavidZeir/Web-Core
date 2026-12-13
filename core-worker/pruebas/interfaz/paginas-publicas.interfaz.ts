@@ -1,3 +1,4 @@
+import { IngresoPorCorreo, IngresoConGoogle } from '../../src/configuracion';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -9,6 +10,15 @@ const PáginasPúblicas = ListarPáginasPúblicas(); // Las páginas públicas d
 
 
 for (const ruta of PáginasPúblicas) {
+
+	if (ruta.endsWith('/entrar') && !IngresoPorCorreo && !IngresoConGoogle) {
+		test(`${ruta} está desactivada y no se ofrece en la portada`, async ({ page }) => {
+			await page.goto(ruta.slice(0, -'/entrar'.length) || '/');
+			await expect(page.locator('header a[href$="/entrar"]')).toHaveCount(0);
+			expect((await page.goto(ruta))?.status()).toBe(404);
+		});
+		continue;
+	}
 
 	test(`${ruta} carga sin errores de JavaScript ni marcas sin reemplazar`, async ({ page }) => {
 

@@ -73,6 +73,30 @@ test('el sitio conserva la sesión en la D1 de desarrollo al reiniciar y al prep
 
 }));
 
+for (const [ingreso, correo, google, proveedor] of [
+	['ninguno', false, false, null], ['google', false, true, null], ['zoho-cpaas', true, false, 'ZohoCPaaS'],
+	['cloudflare', true, false, 'CloudflareEmail'], ['google+zoho-cpaas', true, true, 'ZohoCPaaS'], ['google+cloudflare', true, true, 'CloudflareEmail'],
+] as const) {
+
+	test('el proyecto nuevo solo pide los recursos del ingreso elegido con ' + ingreso, () => ConSitio(async sitio => {
+
+		const datos = await import(pathToFileURL(path.join(sitio, 'src/configuracion.ts')).href);
+		assert.equal(datos.IngresoPorCorreo, correo);
+		assert.equal(datos.IngresoConGoogle, google);
+		assert.equal(datos.ServicioCorreoActivo, proveedor);
+		const configuración = await import(pathToFileURL(path.join(sitio, 'cloudflare.config.ts')).href);
+		const recursos = configuración.default.worker.env; // La declaración pública de Cloudflare contiene solo los nombres, sin los valores.
+		for (const clave of ['CLAVE_HMAC', 'CLAVE_IDENTIDAD_USUARIO_CLIENTE']) assert.equal(clave in recursos, google || correo, clave);
+		for (const clave of ['ID_CLIENTE_GOOGLE', 'CLAVE_CLIENTE_GOOGLE']) assert.equal(clave in recursos, google, clave);
+		assert.equal('CORREO' in recursos, proveedor === 'CloudflareEmail');
+		assert.equal('TOKEN_ENVIO_ENLACES' in recursos, proveedor === 'ZohoCPaaS');
+		assert.equal('CLAVE_OPENAI' in recursos || 'CLAVE_DEEPINFRA' in recursos, false);
+
+	}, undefined, ingreso));
+
+}
+
+
 test('el sitio generado completa el ensayo de publicación', () => ConSitio(async sitio => {
 	EjecutarNpm(sitio, 'simular-publicacion');
 }));

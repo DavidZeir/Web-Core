@@ -21,7 +21,7 @@ export interface TarifaContextoLargoIA {
 }
 
 
-export enum ServicioCorreo { ZeptoMail = 'ZeptoMail', CloudflareEmail = 'CloudflareEmail' }
+export enum ServicioCorreo { ZohoCPaaS = 'ZohoCPaaS', CloudflareEmail = 'CloudflareEmail' }
 
 export type Idioma = 'en' | 'es';
 

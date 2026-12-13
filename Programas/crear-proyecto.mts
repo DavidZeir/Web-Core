@@ -8,7 +8,7 @@
  *
  * Se corre con todos los argumentos, por ejemplo:
  * node Programas/crear-proyecto.mts --destino "C:\Sitios\Web Nuevo" --nombre nuevo --nombre-correcto "Nuevo" --dominio nuevo.com
- *   --correo-administrador administrador@nuevo.com --numero-proyecto 1004 --id-base-de-datos pendiente
+ *   --correo-administrador administrador@nuevo.com --numero-proyecto 1004 --id-base-de-datos pendiente --ingreso ninguno
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ import path from 'node:path';
 
 
 type Valores = { Destino: string; Nombre: string; NombreCorrecto: string; Dominio: string; CorreoAdministrador: string;
-	NúmeroProyecto: string; IdBaseDeDatos: string; };
+	NúmeroProyecto: string; IdBaseDeDatos: string; IngresoConGoogle: boolean; ServicioCorreo: 'ZohoCPaaS' | 'CloudflareEmail' | null; };
 type Cambio = [viejo: string, nuevo: string, veces: number]; // El elemento completo que tiene Core, el que lo reemplaza y cuántas veces debe aparecer en su archivo.
 type Archivo = { Origen: string; Destino: string; Contenido: Buffer | string; }; // Cada archivo de la copia, con su ruta en la plantilla, su ruta en el proyecto nuevo y lo que se escribe: el texto ya reemplazado o, si no está en la lista, sus bytes tal cual.
 
@@ -30,6 +30,7 @@ const Valores = LeerValores(process.argv.slice(2));
 const Raíz = path.basename(Valores.Destino).toLowerCase().replace(/\s+/g, '-'); // El nombre del package.json de la raíz sale de la carpeta del proyecto, como web-faro de Web Faro.
 const Worker = `${Valores.Nombre}-worker`; // La carpeta del worker, que en Core es core-worker.
 const NombreCorrecto = Valores.NombreCorrecto;
+const DeclaraciónServicioCorreo = 'export const ServicioCorreoActivo: `${ServicioCorreo}` | null = '; // El generador solo toca la declaración completa del proveedor.
 const Reemplazos: Record<string, Cambio[]> = { // Por cada archivo de Core, los elementos completos que se reemplazan. Ningún otro texto se toca.
 	'package.json': [
 		['"name": "web-core",', `"name": "${Raíz}",`, 1],
@@ -44,13 +45,14 @@ const Reemplazos: Record<string, Cambio[]> = { // Por cada archivo de Core, los 
 	'core-worker/package.json': [['"name": "core-worker",', `"name": "${Worker}",`, 1]],
 	'core-worker/package-lock.json': [['"name": "core-worker",', `"name": "${Worker}",`, 2]],
 	'core-worker/cloudflare.config.ts': [
-		['const DeclararClavesGoogle = true;', 'const DeclararClavesGoogle = false;', 1], // El sitio nuevo arranca sin exigir claves hasta que el creador elija sus servicios.
-		['const DeclararClavesZeptoMail = true;', 'const DeclararClavesZeptoMail = false;', 1],
 		['const DeclararClaveOpenAI = true;', 'const DeclararClaveOpenAI = false;', 1],
 		['const DeclararClaveDeepInfra = true;', 'const DeclararClaveDeepInfra = false;', 1],
 		["id: '00000000-0000-4000-8000-000000000000'", `id: '${Valores.IdBaseDeDatos}'`, 1],
 	],
 	'core-worker/src/configuracion.ts': [
+		['export const IngresoPorCorreo: boolean = true;', `export const IngresoPorCorreo: boolean = ${Valores.ServicioCorreo !== null};`, 1],
+		['export const IngresoConGoogle: boolean = true;', `export const IngresoConGoogle: boolean = ${Valores.IngresoConGoogle};`, 1],
+		[DeclaraciónServicioCorreo + "'ZohoCPaaS';", DeclaraciónServicioCorreo + JSON.stringify(Valores.ServicioCorreo) + ';', 1],
 		["export const NombreProyecto = 'core';", `export const NombreProyecto = '${Valores.Nombre}';`, 1],
 		['export const NombreSitio = "Web Core";', `export const NombreSitio = "${NombreCorrecto}";`, 1],
 		["export const NúmeroProyecto = '9999';", `export const NúmeroProyecto = '${Valores.NúmeroProyecto}';`, 1],
@@ -78,13 +80,17 @@ function LeerValores(argumentos: string[]): Valores { // Lee los argumentos, de 
 	}
 	const claves = ['destino', 'nombre', 'nombre-correcto', 'dominio', 'correo-administrador', 'numero-proyecto', 'id-base-de-datos'];
 	const faltantes = claves.filter(clave => !leídos.has(clave));
-	const sobrantes = [...leídos.keys()].filter(clave => !claves.includes(clave));
+	const sobrantes = [...leídos.keys()].filter(clave => clave !== 'ingreso' && !claves.includes(clave));
 	if (faltantes.length > 0 || sobrantes.length > 0)
 		Fallar(`Faltan: ${faltantes.join(', ') || 'ninguno'}. Sobran: ${sobrantes.join(', ') || 'ninguno'}. Van todos estos: --${claves.join(', --')}.`);
 	const leer = (clave: string): string => leídos.get(clave) ?? Fallar(`Falta --${clave}.`);
+	const ingreso = leídos.get('ingreso') ?? 'ninguno'; // Sin esta opción el sitio queda listo para activar el ingreso más adelante.
+	const opciones = ['ninguno', 'google', 'zoho-cpaas', 'cloudflare', 'google+zoho-cpaas', 'google+cloudflare'];
+	Exigir(opciones.includes(ingreso), `--ingreso admite ${opciones.join(', ')}.`);
 	const valores: Valores = { Destino: path.resolve(leer('destino')), Nombre: leer('nombre'), NombreCorrecto: leer('nombre-correcto'),
 		Dominio: leer('dominio'), CorreoAdministrador: leer('correo-administrador'), NúmeroProyecto: leer('numero-proyecto'),
-		IdBaseDeDatos: leer('id-base-de-datos') };
+		IdBaseDeDatos: leer('id-base-de-datos'), IngresoConGoogle: ingreso.startsWith('google'),
+		ServicioCorreo: ingreso.endsWith('zoho-cpaas') ? 'ZohoCPaaS' : ingreso.endsWith('cloudflare') ? 'CloudflareEmail' : null };
 	const relativaAPlantilla = path.relative(Plantilla, valores.Destino); // Vacía si el destino es la plantilla, y sin .. en su primer tramo si está dentro de ella.
 	const afueraDeLaPlantilla = relativaAPlantilla.split(path.sep)[0] === '..' || path.isAbsolute(relativaAPlantilla); // En otra unidad, como C:, la ruta relativa sale absoluta.
 	Exigir(/^[a-z][a-z0-9-]*$/.test(valores.Nombre) && valores.Nombre !== 'core',

@@ -5,7 +5,7 @@ import { ObtenerTextoEnIdioma } from "./idiomas";
 import type { Entorno } from './global';
 
 
-interface CuerposDelCorreo { htmlbody: string; textbody: string; } // No cambiar estos nombres, se deben dejar para que la API de ZeptoMail los entienda.
+interface CuerposDelCorreo { htmlbody: string; textbody: string; } // No cambiar estos nombres, se deben dejar para que la API de Zoho CPaaS los entienda.
 
 
 function DecodificarEntidadesHtml(texto: string): string {
@@ -28,37 +28,42 @@ function ObtenerCuerpos(html: string): CuerposDelCorreo {
 }
 
 
-async function EnviarCorreoConZeptoMail(contexto: Contexto, correoDestinatario: string, asunto: string, html: string,
+async function EnviarCorreoConZohoCPaaS(contexto: Contexto, correoDestinatario: string, asunto: string, html: string,
 	alertarErrores = true): Promise<boolean> {
 
+	if (!contexto.Entorno.TOKEN_ENVIO_ENLACES) {
+		RegistrarEventoConPrefijo(contexto, 'Correo.', 'FaltaClave', 'Falta configurar TOKEN_ENVIO_ENLACES para Zoho CPaaS.');
+		return false;
+	}
 	const cuerpos = ObtenerCuerpos(html); // El texto plano se genera automáticamente a partir del HTML. Se envía explícitamente texto plano para asegurar compatibilidad con todos los clientes de correo y evitar que algunos muestren el HTML como adjunto o no lo rendericen correctamente. Además, al proporcionar versión en texto plano los servidores de correo le pueden subir el puntaje de entregabilidad al correo.
 
 	try {
 
-		const respuesta = await fetch("https://api.zeptomail.com/v1.1/email", {
+		const respuesta = await fetch("https://cpaas.zoho.com/v1.1/email", {
            method: "POST", headers: { Authorization: contexto.Entorno.TOKEN_ENVIO_ENLACES, "Content-Type": "application/json", },
 			body: JSON.stringify({
 				from: { address: CorreoEnvíoEnlacesMágicos, name: NombreSitio, },
 				to: [{ email_address: { address: correoDestinatario } }],
 				subject: asunto, ...cuerpos })});
+		if (respuesta.body) contexto.Ejecución.waitUntil(respuesta.body.cancel()); // Solo hace falta el estado HTTP. Descarta el cuerpo sin leer ni guardar su contenido.
 
 		if (!respuesta.ok) {
 
-			const error = await respuesta.text();
 			if (alertarErrores)
-				EnviarAlertaErrorCrítico(contexto, 'ErrorZeptoMail', 'Fallo al enviar correo vía ZeptoMail.',
-					`Estado: ${respuesta.status}. Detalle: ${error}`);
+				EnviarAlertaErrorCrítico(contexto, 'ErrorZohoCPaaS', 'Fallo al enviar correo vía Zoho CPaaS.',
+					`Estado: ${respuesta.status}.`); // La respuesta del proveedor podría incluir contenido del mensaje, como enlaces de ingreso.
+			else RegistrarEventoConPrefijo(contexto, 'Correo.', 'RechazoZohoCPaaS', 'Zoho CPaaS rechazó el aviso.', { Estado: respuesta.status });
 			return false;
 
 		}
 
 		return true;
 
-	} catch (error) {
+	} catch {
 
 		if (alertarErrores)
-			EnviarAlertaErrorCrítico(contexto, "ErrorZeptoMail", "Excepción al enviar correo vía ZeptoMail.",
-				ObtenerMensajeError(error, true));
+			EnviarAlertaErrorCrítico(contexto, 'ErrorZohoCPaaS', 'Excepción al enviar correo vía Zoho CPaaS.');
+		else RegistrarEventoConPrefijo(contexto, 'Correo.', 'ErrorZohoCPaaS', 'No se pudo enviar el aviso por Zoho CPaaS.');
 		return false;
 
 	}
@@ -66,13 +71,16 @@ async function EnviarCorreoConZeptoMail(contexto: Contexto, correoDestinatario: 
 }
 
 
-function EnviarCorreo(contexto: Contexto, correoDestinatario: string, asunto: string, html: string, alertarErrores = true)
+async function EnviarCorreo(contexto: Contexto, correoDestinatario: string, asunto: string, html: string, alertarErrores = true)
 	: Promise<boolean> {
 
-	if (ServicioCorreoActivo === ServicioCorreo.ZeptoMail) {
-		return EnviarCorreoConZeptoMail(contexto, correoDestinatario, asunto, html, alertarErrores);
+	if (ServicioCorreoActivo === ServicioCorreo.ZohoCPaaS) {
+		return EnviarCorreoConZohoCPaaS(contexto, correoDestinatario, asunto, html, alertarErrores);
 	} else if (ServicioCorreoActivo === ServicioCorreo.CloudflareEmail) {
-		return EnviarCorreoConCloudflareEmail(contexto, correoDestinatario, asunto, html);
+		return EnviarCorreoConCloudflareEmail(contexto, correoDestinatario, asunto, html, alertarErrores);
+	} else if (ServicioCorreoActivo === null) {
+		RegistrarEventoConPrefijo(contexto, 'Correo.', 'SinServicio', 'Falta configurar ServicioCorreoActivo para enviar correos.');
+		return false;
 	} else {
 		throw new Error(`Servicio de correo no implementado: ${ServicioCorreoActivo}.`);
 	}
@@ -86,9 +94,30 @@ export function EnviarCorreoAlAdministrador(contexto: Contexto, asunto: string, 
 }
 
 
-async function EnviarCorreoConCloudflareEmail(_contexto: Contexto, _correoDestinatario: string, _asunto: string,
-	_html: string): Promise<boolean> {
-	throw new Error('EnviarCorreoConCloudflareEmail: no implementado. Configurar el canal nativo de Cloudflare Email Routing antes de usar este servicio.');
+async function EnviarCorreoConCloudflareEmail(contexto: Contexto, correoDestinatario: string, asunto: string,
+	html: string, alertarErrores: boolean): Promise<boolean> {
+
+	if (!contexto.Entorno.CORREO) {
+		RegistrarEventoConPrefijo(contexto, 'Correo.', 'FaltaRecurso', 'Falta configurar CORREO para Cloudflare Email Sending.');
+		return false;
+	}
+	try {
+
+		await contexto.Entorno.CORREO.send({ // El Worker usa el recurso nativo de envío, independiente del reenvío de correo entrante.
+			from: { email: CorreoEnvíoEnlacesMágicos, name: NombreSitio },
+			to: correoDestinatario, subject: asunto, html, text: ConvertirHtmlATextoPlano(html),
+		});
+		return true;
+
+	} catch {
+
+		if (alertarErrores) // El fallo de un aviso al administrador no genera otro aviso ni expone el mensaje original.
+			EnviarAlertaErrorCrítico(contexto, 'ErrorCloudflareEmail', 'No se pudo enviar el correo con Cloudflare Email Sending.');
+		else RegistrarEventoConPrefijo(contexto, 'Correo.', 'ErrorCloudflareEmail', 'No se pudo enviar el aviso por Cloudflare Email Sending.');
+		return false;
+
+	}
+
 }
 
 

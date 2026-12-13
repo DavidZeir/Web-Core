@@ -88,6 +88,7 @@ async function EnviarSolicitudApi(contexto: Contexto, opciones: OpcionesSolicitu
 	try {
 
 		const opcionesFetch: RequestInit = { method: opciones.Método, signal: controlador.signal, headers: cabeceras, redirect: 'manual' };
+		if (opciones.Ruta === '/salud') opcionesFetch.cache = 'no-store'; // La consulta a la API también debe reflejar su estado actual.
 		if (opciones.Cuerpo !== undefined && opciones.Cuerpo !== null) opcionesFetch.body = opciones.Cuerpo;
 		respuesta = await fetch(url, opcionesFetch);
 
@@ -436,17 +437,12 @@ function AgregarCookies(contexto: Contexto, cookies: string[] | null): void {
 
 export async function ResponderSalud(contexto: Contexto): Promise<Response> {
 
+	const cabeceras = { 'Cache-Control': 'no-store' }; // Cada comprobación obtiene el estado del momento, incluso si la última devolvió un error.
 	if (contexto.TieneApi) {
-
 		const resultado = await ObtenerTexto(contexto, '/salud', undefined, { OmitirCookies: true });
-		if (resultado.Éxito) {
-			return new Response('ok', { status: resultado.Estado });
-		} else {
-			return new Response(resultado.Texto, { status: resultado.Estado });
-		}
-
+		return new Response(resultado.Éxito ? 'ok' : resultado.Texto, { status: resultado.Estado, headers: cabeceras });
 	} else {
-		return new Response('ok', { status: 200 });
+		return new Response('ok', { status: 200, headers: cabeceras });
 	}
 
 }

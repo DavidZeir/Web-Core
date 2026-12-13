@@ -2,7 +2,13 @@
 
 Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear sitios y servicios web en Cloudflare Workers. El núcleo no es un paquete actualizable: cada proyecto copia su código, lo adapta y lo hace suyo.
 
-Para crear un sitio o preparar un clon, consulta [Crear un sitio](Crear%20un%20sitio.md). Si configuras el ingreso o una clave de IA más adelante, ve a [Conectar servicios opcionales](Crear%20un%20sitio.md#conectar-servicios-opcionales).
+El **Director** decide qué se construye. Tú eres el **agente de IA** que lo ayuda a desarrollarlo. El **usuario** es quien usa el sitio.
+
+Para crear un sitio, sigue [Crear un sitio](Crear%20un%20sitio.md). Si el proyecto ya existe, conserva sus archivos y servicios. [Prepara la copia en otro computador](Crear%20un%20sitio.md#preparar-un-sitio-existente-en-otro-computador) si hace falta.
+
+Para retomar un sitio existente, sigue la guía de este proyecto sin ejecutar el generador. Comprueba qué está configurado y ve directo a [Cloudflare y la base de datos](Crear%20un%20sitio.md#conectar-cloudflare), [dominio y reenvío](Crear%20un%20sitio.md#dominio-y-reenvío), [ingreso y envío de correo](Crear%20un%20sitio.md#ingreso-y-envío-de-correo), [IA](Crear%20un%20sitio.md#ia-en-el-sitio) o [publicación](Crear%20un%20sitio.md#publicar-el-sitio). Sigue las [instrucciones para las claves](Crear%20un%20sitio.md#guardar-las-claves) y comprueba lo que actives.
+
+Muestra al Director los proveedores y modelos de IA disponibles para lo que necesita. Configura solo los que elija. Cada vez que conectes una clave de IA, muestra al Director dónde controlar el gasto en la plataforma del proveedor. Recomienda un tope si lo hay y explica si detiene el consumo o solo envía una alerta. El Director elige el monto y lo configura allí.
 
 ## Codificación de archivos
 
@@ -35,7 +41,7 @@ En PowerShell, lee con `Get-Content -Encoding UTF8`. En PowerShell 7, guarda con
 
 - Usa siempre `src/nucleo/global.ts` > `Sanear()` al insertar variables dentro del HTML, y `SanearUrl()` para las variables dinámicas que van dentro de los atributos `href` o `src`.
 
-- En lo posible, no modifiques `src/nucleo`. Si crees que debes hacerlo, pídele permiso al Director (el humano desarrollador) con muy buenos argumentos. El núcleo solo se puede modificar cuando el cambio es de verdad general y sirve también para otros proyectos.
+- En lo posible, no modifiques `src/nucleo`. Si crees que debes hacerlo, pídele permiso al Director con muy buenos argumentos. El núcleo solo se puede modificar cuando el cambio es de verdad general y sirve también para otros proyectos.
 
 - Excepción a la regla anterior: Declara cada recurso o variable en `worker.env` de `cloudflare.config.ts`. Para una clave, usa `bindings.secret()`. Si hace falta un tipo adicional, decláralo en `src/nucleo/global.ts` > `Entorno`. El tipo por sí solo no le da el valor al Worker.
 
@@ -67,7 +73,7 @@ En PowerShell, lee con `Get-Content -Encoding UTF8`. En PowerShell 7, guarda con
 
 - Para las páginas normales, usa `ResponderConMarco()`, para que `static/html/marco.html` siga siendo el marco fijo del sitio. Normalmente, el archivo HTML auxiliar solo debe tener el contenido que se inserta en `#contenido`. Si una ruta de verdad necesita saltarse `marco.html` y devolver un documento HTML completo e independiente, pregúntale primero al Director y explícale por qué no basta el marco estándar.
 
-- Al editar `marco.html`, no quites el enlace a `softwaredrones.com`, el `<header>`, el `<footer>`, el enlace `Entrar`, el selector de idioma ni la regla de `static/css/global.css` que oculta el idioma seleccionado. Adáptalos al diseño nuevo y quítalos solo si el Director lo pide explícitamente.
+- Al editar `marco.html`, no quites el enlace a `softwaredrones.com`, el `<header>`, el `<footer>`, el enlace **Entrar**, el selector de idioma ni la regla de `static/css/global.css` que oculta el idioma seleccionado. El sitio solo muestra **Entrar** si `IngresoPorCorreo` o `IngresoConGoogle` está activo en `src/configuracion.ts`. Adáptalos al diseño nuevo y quítalos solo si el Director lo pide explícitamente.
 
 - El marcador `[[nombre-sitio]]` de `static/html/marco.html` muestra el nombre del sitio en el encabezado.
 

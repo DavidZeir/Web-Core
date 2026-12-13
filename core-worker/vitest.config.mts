@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 const DirectorioActual = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-	test: { exclude: [...configDefaults.exclude, 'test-results/**'] }, // Los resultados y archivos temporales de Playwright no son pruebas del Worker.
+	test: {
+		maxWorkers: 1, // Los archivos se ejecutan por turnos para evitar que las pruebas con D1 local compitan por el disco.
+		exclude: [...configDefaults.exclude, 'test-results/**'], // Los resultados y archivos temporales de Playwright no son pruebas del Worker.
+	},
 	plugins: [cloudflareTest(async () => {
 		const migraciones = await readD1Migrations(path.join(DirectorioActual, 'migrations'));
 		return {

@@ -1,7 +1,8 @@
+import { IngresoPorCorreo, IngresoConGoogle } from '../../src/configuracion';
 import { expect, test } from '@playwright/test';
 
 
-const RutaDePrueba = '/entrar'; // Una página que no es la portada, para comprobar que el botón devuelve a la misma página, y no siempre a la principal.
+const RutaDePrueba = IngresoPorCorreo || IngresoConGoogle ? '/entrar' : '/ejemplo'; // Una página que no es la portada, para comprobar que el botón devuelve a la misma página, y no siempre a la principal.
 
 const EnlaceTemaAlternativo = '#enlace-tema-alternativo';
 

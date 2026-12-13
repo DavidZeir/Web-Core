@@ -1,5 +1,6 @@
 import { ConAutenticación } from './autenticacion'; // El núcleo provee la herramienta ConAutenticación y este archivo (el registro de rutas) define la política. No rompe compilación porque ESM tolera ciclos cuando no hay evaluación cruzada en nivel superior: ConAutenticación es una función ligada en fase de instanciación (no se ejecuta al cargar), y global.ts solo importa valores primitivos ya resueltos desde este archivo. Deuda técnica: existen ciclos ESM entre configuracion.ts y partes del núcleo (global.ts, autenticacion.ts, idiomas.ts, metadatos.ts). Hoy son seguros porque todos los imports cruzados son funciones o primitivos resueltos antes de ejecutarse, nunca lecturas top-level de variables no inicializadas. Si en algún momento aparece un error 'Cannot access X before initialization', la solución es mover constantes puras a nucleo/constantes.ts y tipos a nucleo/tipos.ts para que el núcleo no necesite importar configuracion.ts directamente.
 import { Manejador, ModoAutenticación } from './global';
+import { IngresoConGoogle, IngresoPorCorreo } from '../configuracion';
 import { Salud } from './rutas/salud';
 import { Entrar } from './rutas/entrar';
 import { Salir } from './rutas/salir';
@@ -14,13 +15,19 @@ export const ManejadoresNúcleo: Record<string, Manejador> = {
 	'/': Principal,
 	'/sitemap.xml': Sitemap,
 	'/salud': Salud,
-	'/entrar': Entrar,
-	'/salir': Salir,
-	'/entrar-con-correo': SolicitarEnlaceMágico,
-	'/entrar-con-correo/verificar': VerificarEnlaceMágico,
-	'/entrar-con-correo/entrar': EntrarConEnlaceMágico,
-	'/entrar-con-google': EntrarConGoogle,
-	'/entrar-con-google/entrando': EntrandoConGoogle,
+	...(IngresoPorCorreo || IngresoConGoogle ? { // Las rutas inactivas quedan fuera del registro para todos los idiomas.
+		'/entrar': Entrar,
+	} : {}),
+	...(IngresoPorCorreo ? {
+		'/entrar-con-correo': SolicitarEnlaceMágico,
+		'/entrar-con-correo/verificar': VerificarEnlaceMágico,
+		'/entrar-con-correo/entrar': EntrarConEnlaceMágico,
+	} : {}),
+	...(IngresoConGoogle ? {
+		'/entrar-con-google': EntrarConGoogle,
+		'/entrar-con-google/entrando': EntrandoConGoogle,
+	} : {}),
+	'/salir': Salir, // Las sesiones existentes se pueden cerrar aunque el sitio ya no admita nuevos ingresos.
 	'/inicio': c => ConAutenticación(c, ModoAutenticación.Cliente, Inicio),
 };
 

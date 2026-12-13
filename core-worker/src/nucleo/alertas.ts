@@ -1,4 +1,4 @@
-import { NombreSitio } from '../configuracion';
+import { NombreSitio, ServicioCorreoActivo } from '../configuracion';
 import type { Contexto, Entorno, MensajeAlerta } from './global';
 
 
@@ -113,7 +113,7 @@ export function EnviarAlertaErrorCrítico(contexto: Contexto, tipoEvento: string
 				Error: String(e) });
 		}));
 
-	} else {
+	} else if (ServicioCorreoActivo) { // Sin supervisor ni servicio de envío queda el registro del error, sin intentar generar otro aviso.
 
 		contexto.Ejecución.waitUntil(EnviarAlertaInternaPorCorreo(contexto, alerta).catch((e: unknown) => {
 			console.error('Error enviando el correo interno de la alerta crítica.',

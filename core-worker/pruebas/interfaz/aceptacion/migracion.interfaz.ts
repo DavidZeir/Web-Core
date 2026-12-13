@@ -24,12 +24,19 @@ test('la compilación del sitio generado muestra los cambios con la seguridad de
 		expect(política).toContain("script-src 'self'");
 		expect(política).not.toMatch(/script-src[^;]*'unsafe-inline'|:3000/);
 		await ComprobarCambios(page);
+		await expect(page.locator('header a[href$="/entrar"]')).toHaveCount(0); // La copia recién creada todavía no ofrece ingreso.
+		for (const ruta of ['/entrar', '/entrar-con-correo', '/entrar-con-google'])
+			expect((await page.request.get(new URL(ruta, dirección).href, { maxRedirects: 0, headers: { 'Accept-Language': 'es' } })).status(), ruta).toBe(404);
 		const plantilla = await page.request.get(new URL('/html/marco.html', dirección).href);
 		expect(await plantilla.text()).not.toContain('[[nombre-sitio]]'); // La publicación no debe entregar la plantilla sin completar como archivo público.
 		const robots = await page.request.get(new URL('/robots.txt', dirección).href);
-		expect((await robots.text()).split(/\r?\n/)).toContain('Sitemap: https://' + DominioNuevo + '/sitemap.xml');
+		const directivas = await robots.text();
+		expect(directivas.split(/\r?\n/)).toContain('Sitemap: https://' + DominioNuevo + '/sitemap.xml');
+		expect(directivas).toMatch(/^Content-signal:.*\bsearch=yes\b/im);
+		expect(directivas).toMatch(/^Content-signal:.*\bai-train=no\b/im);
 		const mapa = await page.request.get(new URL('/sitemap.xml', dirección).href);
-		expect(await mapa.text()).toContain('https://' + DominioNuevo + '/');
+		const páginas = [...(await mapa.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+		expect(páginas.sort()).toEqual(['https://' + DominioNuevo + '/', 'https://' + DominioNuevo + '/en']); // La plantilla solo publica las dos versiones de la portada.
 
 	} finally {
 		await servidor.close();

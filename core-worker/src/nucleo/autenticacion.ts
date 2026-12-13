@@ -8,8 +8,8 @@ import { OpcionesCookies, ObtenerHtml } from './api';
 import { Responder, TipoRespuesta, ResponderConFragmentos, type InserciónFragmento, type DetallesError, CrearDetallesError,
 	EstadoError, TipoError, HtmlMarco, ResponderErrorConMarco, ResponderSoloPostPermitido } from './respuestas';
 import HtmlSesiónCreada from '../../static/html/nucleo/sesion-creada.html';
-import { SegundosDuraciónAutenticaciónEnCliente, ActivarAutenticaciónEnCliente, SegundosMáximosInactividadSesión }
-	from '../configuracion';
+import { SegundosDuraciónAutenticaciónEnCliente, ActivarAutenticaciónEnCliente, SegundosMáximosInactividadSesión,
+	IngresoPorCorreo, IngresoConGoogle } from '../configuracion';
 
 
 interface SesiónBD { IdSesión: string; IdUsuario: string; FechaHoraÚltimaActividad: string; }
@@ -105,7 +105,8 @@ export async function ObtenerAutenticación(contexto: Contexto, modoAutenticaci�
 		if (!EsNombreColumnaExtraVálido(columna)) throw new Error(`Columna extra no válida en autenticación: ${columna}`);
 	}
 
-	const modoRequeridoEfectivo = ActivarAutenticaciónEnCliente ? modoAutenticaciónRequerido : ModoAutenticación.BaseDeDatos; // Regla global: con ActivarAutenticaciónEnCliente = false, el modo Cliente queda deshabilitado y se fuerza consulta a la base de datos siempre.
+	const firmaCliente = ActivarAutenticaciónEnCliente && contexto.Entorno.CLAVE_IDENTIDAD_USUARIO_CLIENTE; // Sin ingreso puede haber sesiones anteriores en D1, pero ya no se exige la clave de firma.
+	const modoRequeridoEfectivo = firmaCliente ? modoAutenticaciónRequerido : ModoAutenticación.BaseDeDatos;
 	if (modoRequeridoEfectivo === ModoAutenticación.Cliente) { // Validación criptográfica pura sin consulta a la base de datos.
 
 		const jwtCliente = ObtenerValorCookie(contexto, NombreCookieClienteJwt);
@@ -157,7 +158,7 @@ export async function ObtenerAutenticación(contexto: Contexto, modoAutenticaci�
 		}
 
 		let cookieClienteNueva: string | null = null;
-		if (ActivarAutenticaciónEnCliente) { // Tras una resolución exitosa por BaseDeDatos se renueva la cookie de cliente (ventana criptográfica) para que próximas lecturas puedan evitar la consulta a la base de datos.
+		if (firmaCliente) { // Tras una resolución exitosa por BaseDeDatos se renueva la cookie de cliente (ventana criptográfica) para que próximas lecturas puedan evitar la consulta a la base de datos.
 
 			const jwtCliente = await EmitirCookieClienteJwt(sesiónYUsuarioActivos.IdUsuario, sesiónYUsuarioActivos.Rol,
 				sesiónYUsuarioActivos.IdSesión, contexto.Entorno.CLAVE_IDENTIDAD_USUARIO_CLIENTE);
@@ -366,6 +367,7 @@ export async function ConAutenticación(contexto: Contexto, modoRequerido: ModoA
 
 function ResponderErrorAutenticación(contexto: Contexto, mensaje: string, opciones: OpcionesConAutenticación): Promise<Response> {
 
+	if (!IngresoPorCorreo && !IngresoConGoogle) mensaje = '{{autenticación-no-disponible}}'; // No se invita a volver a entrar si el sitio no ofrece ingreso.
 	if (opciones.TipoRespuestaError === TipoRespuesta.Json)
 		return Responder(contexto, '', TipoRespuesta.Json, EstadoError.NoAutorizado,
 			CrearDetallesError(TipoError.Autenticación, EstadoError.NoAutorizado, '', mensaje));
