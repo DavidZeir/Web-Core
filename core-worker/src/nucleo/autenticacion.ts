@@ -6,8 +6,8 @@ import { CrearCookieVencida, CrearCookieSesión, CrearCookieJwtCliente, ObtenerV
 import { GenerarTokenAleatorio, ObtenerHashToken, FirmarJwt } from './tokenes';
 import { OpcionesCookies, ObtenerHtml } from './api';
 import { Responder, TipoRespuesta, ResponderConFragmentos, type InserciónFragmento, type DetallesError, CrearDetallesError,
-	EstadoError, TipoError, ObtenerHtmlMarco, ResponderErrorConMarco, ResponderSoloPostPermitido, CargarHtmlLocal } from './respuestas';
-import HtmlSesionCreadaCompilado from '../../static/html/nucleo/sesion-creada.html';
+	EstadoError, TipoError, HtmlMarco, ResponderErrorConMarco, ResponderSoloPostPermitido } from './respuestas';
+import HtmlSesiónCreada from '../../static/html/nucleo/sesion-creada.html';
 import { SegundosDuraciónAutenticaciónEnCliente, ActivarAutenticaciónEnCliente, SegundosMáximosInactividadSesión }
 	from '../configuracion';
 
@@ -33,6 +33,7 @@ export interface ContenidoCookieCliente { // No cambiar los nombres de estas pro
 	sid: string; // IdSesión, para reconstruir IUsuarioAutenticado sin consultar D1.
 	exp: number; // Unix seconds.
 }
+
 
 function AgregarCookiesAutenticación(contexto: Contexto, cookie: string | null, cookieCliente: string | null): void {
 	if (cookie) AgregarCookieRespuesta(contexto, cookie, true);
@@ -166,7 +167,8 @@ export async function ObtenerAutenticación(contexto: Contexto, modoAutenticaci�
 
 		AgregarCookiesAutenticación(contexto, cookieNueva, cookieClienteNueva);
 
-		const { IdSesión: idSesión, IdUsuario: idUsuario, Rol: rol, FechaHoraÚltimaActividad: fechaHoraÚltimaActividad, ...columnasExtra } = sesiónYUsuarioActivos;
+		const { IdSesión: idSesión, IdUsuario: idUsuario, Rol: rol, FechaHoraÚltimaActividad: fechaHoraÚltimaActividad,
+			...columnasExtra } = sesiónYUsuarioActivos;
 		return { Usuario: { IdUsuario: String(idUsuario), Rol: String(rol), IdSesión: String(idSesión),
 			ColumnasExtra: Object.keys(columnasExtra).length > 0 ? columnasExtra : undefined },
 			ModoResuelto: ModoAutenticación.BaseDeDatos, Mensaje: '' };
@@ -234,9 +236,7 @@ export async function ResponderConMarcoAutenticado(contexto: Contexto, htmlConte
 
 	if (!contexto.Autenticación) throw new Error('ResponderConMarcoAutenticado requiere contexto.autenticación resuelta.');
 
-	const htmlMarco = await ObtenerHtmlMarco(contexto);
-	
-	return ResponderConFragmentosAutenticado(contexto, htmlMarco, selectorContenidoYError,
+	return ResponderConFragmentosAutenticado(contexto, HtmlMarco, selectorContenidoYError,
 		[{ Selector: selectorContenidoYError, Contenido: htmlContenido, ComoHtml: true }], transformaciónAdicional, detallesError);
 
 }
@@ -252,14 +252,13 @@ export async function ObtenerHtmlYResponderConMarcoAutenticado(contexto: Context
 
 	if (!contexto.Autenticación) throw new Error('ObtenerHtmlYResponderConMarcoAutenticado requiere contexto.autenticación resuelta.');
 
-	const [respuesta, htmlMarco] = await Promise.all([ObtenerHtml(contexto, ruta, parámetros, opcionesCookies),
-		ObtenerHtmlMarco(contexto)]); // Disparo paralelo: la llamada a la API y la carga del marco corren al mismo tiempo.
+	const respuesta = await ObtenerHtml(contexto, ruta, parámetros, opcionesCookies);
 	const contenido = respuesta.Éxito ? [{ Selector: selectorContenidoYError, Contenido: respuesta.Html, ComoHtml: true }] : [];
 	const detallesError = !respuesta.Éxito
 		? CrearDetallesError(TipoError.Api, respuesta.Estado as EstadoError, selectorContenidoYError, respuesta.Html, undefined, true)
 		: undefined;
 
-	return ResponderConFragmentosAutenticado(contexto, htmlMarco, selectorContenidoYError, contenido, transformaciónAdicional,
+	return ResponderConFragmentosAutenticado(contexto, HtmlMarco, selectorContenidoYError, contenido, transformaciónAdicional,
 		detallesError);
 
 }
@@ -290,8 +289,7 @@ async function CrearSesiónUsuario(contexto: Contexto, idUsuario: string, rol: s
         if (rol === 'Administrador')
 			EnviarAlertaErrorCrítico(contexto, 'Ingreso de administrador', `El administrador ${idUsuario} inició sesión.`); // Alerta de seguridad: cualquier ingreso de administrador debe generar una alerta.
 
-		const htmlSesiónCreada = (await CargarHtmlLocal(contexto, HtmlSesionCreadaCompilado, '/html/nucleo/sesion-creada.html'))
-			.replaceAll('[[ruta-redireccion-tras-ingreso]]', SanearUrl(rutaRedirecciónTrasIngreso));
+		const htmlSesiónCreada = HtmlSesiónCreada.replaceAll('[[ruta-redireccion-tras-ingreso]]', SanearUrl(rutaRedirecciónTrasIngreso));
 
 		return ResponderConFragmentos(contexto, htmlMarco, [{
 				Selector: selectorContenido,

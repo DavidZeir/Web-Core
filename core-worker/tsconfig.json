@@ -5,6 +5,7 @@
 		// "jsx": "react-jsx", // Activar solo si el proyecto usa React.
 		"module": "es2022", // Especifica el formato de módulos que genera la compilación.
 		"moduleResolution": "bundler", // Define cómo TypeScript resuelve archivos desde cada especificador de módulo.
+		"allowImportingTsExtensions": true, // La configuración de Cloudflare y Node cargan los datos del proyecto con su extensión real.
 		"resolveJsonModule": true, // Permite importar archivos .json como parte del proyecto.
 		"allowJs": false, // No permite incluir archivos JavaScript porque todo debe ser TypeScript por consistencia. No afecta JavaScript en <script> ni en línea.
 		// "checkJs": true, // Activar junto con allowJs para revisar errores de tipos en archivos JavaScript.
@@ -19,8 +20,8 @@
 		"noUnusedLocals": true, // Hace fallar el Verificador si queda una variable, una función local o un import sin usar, para que no se acumule código 'por si acaso'.
 		"noUnusedParameters": true, // Hace fallar el Verificador si un parámetro no se usa. Si la firma obliga a recibirlo, como en los manejadores de Cloudflare o de los eventos del navegador, su nombre empieza con _.
 		"skipLibCheck": true, // Omite la revisión de tipos en todos los archivos .d.ts.
-		"types": [ "./worker-configuration.d.ts" ] // Agregar "node" si se requiere para el proyecto.
+		"types": [ "./.cloudflare/types/index.d.ts" ] // Agregar "node" si se requiere para el proyecto.
 	},
 	"exclude": [ "pruebas" ],
-	"include": [ "worker-configuration.d.ts", "src/**/*.ts", "src-ui/**/*.ts" ]
+	"include": [ ".cloudflare/types/index.d.ts", "src/**/*.ts", "src-ui/**/*.ts" ]
 }

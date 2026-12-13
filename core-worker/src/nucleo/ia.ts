@@ -53,7 +53,9 @@ export enum CódigoErrorIA {
 	ErrorInterno = 'ErrorInterno',
 }
 
+
 export interface ErrorIA { Código: CódigoErrorIA; Fuente: string; Error: string; DuraciónMilisegundos?: number; } // Código permite al cliente decidir sin analizar el mensaje. Fuente conserva el conector o 'Solicitud' para diagnóstico y DuraciónMilisegundos mide el intento fallido cuando aplica.
+
 
 export interface CitaIA {
 	URL: string;
@@ -63,9 +65,12 @@ export interface CitaIA {
 	TextoCitado?: string;
 }
 
+
 export interface EventoIA {
-	Tipo: TipoEventoIA; Texto?: string; Errores?: ErrorIA[]; UsoTókenes?: UsoTókenes; BúsquedasWeb?: number; InferenciaMilisegundos?: number;
+	Tipo: TipoEventoIA; Texto?: string; Errores?: ErrorIA[]; UsoTókenes?: UsoTókenes; BúsquedasWeb?: number;
+	InferenciaMilisegundos?: number;
 }
+
 
 export interface UsoTókenes {
 	EntradaCaché: number;
@@ -76,6 +81,7 @@ export interface UsoTókenes {
 	MinutosCachéManual: number; // Cantidad de minutos establecidos por cliente para guardar la entrada en caché. Para Claude solo es válido 0, 5 o 60. Para Gemini puede ser cualquier valor entero. Pendiente implementación para Anthropic y para Gemini.
 	EscrituraCaché: number; // Tókenes escritos con caché. Es manual para Gemini y Anthropic, o manual o automática para OpenAI. No son sumables a los input totales: se cobran por separado mediante el precio de escritura de caché correspondiente. Son un cobro separado por escritura en la caché como lo maneja Google. Anthropic los reporta juntos, pero al extraerlos, se separan. Tener cuidado que en el momento de cobrar estos tókenes de escritura en caché para Anthropic se debe usar (1.25 (5 minutos) o 2 (1 hora) - 1) porque ese es el costo real de la escritura sola. Aunque Anthropic permite combinar diferentes minutos de caché en una consulta, no se permite en este módulo. Solo puede haber escritura de caché de 5 minutos o de 60 minutos, pero no ambas.
 }
+
 
 export interface UsoTókenesTarifaExtendida {
 	EntradaCaché: number;
@@ -114,6 +120,7 @@ export const MensajeRespuestaBloqueadaPorFiltro = 'La respuesta fue bloqueada po
 
 interface EventoSseBase { type?: string; error?: string | { message?: string; code?: string; }; } // Forma común de los eventos SSE de los proveedores: además del las propiedades propias (choices/candidates/delta/etc.) todos pueden incluir 'type' y/o 'error' para señalar fallas intermedias.
 
+
 export interface FuenteInfracciónIA {
 	Conector: string;
 	Proveedor: string;
@@ -122,10 +129,12 @@ export interface FuenteInfracciónIA {
 	EstadoHttp: number | null;
 }
 
+
 export interface MetadatosInfracciónIA {
 	UnidadesInfracción: UnidadesInfracciónIA;
 	FuenteInfracción?: FuenteInfracciónIA;
 }
+
 
 export function CombinarInfraccionesIA(primera: MetadatosInfracciónIA, segunda: MetadatosInfracciónIA): MetadatosInfracciónIA {
 
@@ -139,7 +148,11 @@ export function CombinarInfraccionesIA(primera: MetadatosInfracciónIA, segunda:
 
 }
 
-interface BloqueoProveedor { Razón: string; Mensaje?: string; ValorEstructurado?: string; EstadoHttp?: number; UnidadesInfracción: UnidadesInfracciónIA; } // Resultado cuando un proveedor rechaza contenido por seguridad o política.
+
+interface BloqueoProveedor { // Resultado cuando un proveedor rechaza contenido por seguridad o política.
+	Razón: string; Mensaje?: string; ValorEstructurado?: string; EstadoHttp?: number; UnidadesInfracción: UnidadesInfracciónIA;
+}
+
 
 export class ErrorContenidoBloqueado extends Error {
 
@@ -363,7 +376,8 @@ export function DetectarBloqueoProveedor(datos: unknown, httpStatus?: number, pr
 
 
 export function CrearFuenteInfracción(conector: ConectorIA, señal: string, estadoHttp?: number): FuenteInfracciónIA {
-	return { Conector: conector.Nombre, Proveedor: conector.Proveedor, Modelo: conector.Modelo, Señal: señal, EstadoHttp: estadoHttp ?? null};
+	return { Conector: conector.Nombre, Proveedor: conector.Proveedor, Modelo: conector.Modelo, Señal: señal,
+		EstadoHttp: estadoHttp ?? null};
 }
 
 
@@ -422,13 +436,15 @@ export async function ManejarRespuestaHttpError(contexto: Contexto, conector: Co
 }
 
 
-export async function ValidarRespuestaFlujo(contexto: Contexto, conector: ConectorIA, respuesta: Response): Promise<ReadableStream<Uint8Array>> { // Verifica que la respuesta HTTP sea exitosa y tenga cuerpo de flujo. Lanza con modo 'Flujo' en ambos casos.
+export async function ValidarRespuestaFlujo(contexto: Contexto, conector: ConectorIA,
+	respuesta: Response): Promise<ReadableStream<Uint8Array>> { // Verifica que la respuesta HTTP sea exitosa y tenga cuerpo de flujo. Lanza con modo 'Flujo' en ambos casos.
 
 	if (!respuesta.ok) await ManejarRespuestaHttpError(contexto, conector, respuesta, false, 'Flujo');
 	if (!respuesta.body) throw new Error(`Proveedor HTTP ${respuesta.status} sin cuerpo de flujo.`);
 	return respuesta.body;
 
 }
+
 
 interface EstadoLatido { Id: ReturnType<typeof setInterval>; }
 
@@ -1002,7 +1018,8 @@ export async function ConsultarIADirecto(contexto: Contexto, señalUsuario: Abor
 
 
 async function ConsultarIAInterna(contexto: Contexto, señalUsuario: AbortSignal, detallarErroresProveedor = false,
-	exigirIdRequest = false, devolverResultadoDirecto = false, entradaPrevalidada?: EntradaIA): Promise<Response | ResultadoIADirecto> {
+	exigirIdRequest = false, devolverResultadoDirecto = false,
+	entradaPrevalidada?: EntradaIA): Promise<Response | ResultadoIADirecto> {
 
 	const ignorarRespaldos = new URL(contexto.Solicitud.url).searchParams.get('ignorarRespaldos') === 'true'; // Si es 'true', se omite el conectorRespaldo. Útil para pruebas aisladas por conector.
 
@@ -1077,7 +1094,8 @@ export function ResponderResultadoIADirecto(resultado: ResultadoIADirecto, estad
 }
 
 
-export function ResponderErrorIADirecto(mensaje: string, estado: number, código: CódigoErrorIA = CódigoErrorIA.SolicitudInválida): Response {
+export function ResponderErrorIADirecto(mensaje: string, estado: number,
+	código: CódigoErrorIA = CódigoErrorIA.SolicitudInválida): Response {
 	return ResponderResultadoIADirecto(ErrorIADirecto([{ Código: código, Fuente: 'Solicitud', Error: mensaje }], 0), estado);
 }
 
@@ -1092,7 +1110,8 @@ function ResponderErrorIA(mensaje: string, código: CódigoErrorIA, estado: numb
 }
 
 
-function EsResultadoLecturaIAError(resultadoLectura: EntradaIA | Response | ResultadoIADirecto): resultadoLectura is Response | ResultadoIADirecto {
+function EsResultadoLecturaIAError(resultadoLectura: EntradaIA | Response | ResultadoIADirecto):
+	resultadoLectura is Response | ResultadoIADirecto {
 	return resultadoLectura instanceof Response || 'Tipo' in resultadoLectura;
 }
 
@@ -1184,7 +1203,8 @@ function ErrorIADirecto(errores: ErrorIA[], inferenciaTotalMilisegundos: number,
 	return { Tipo: 'Error', Texto: respuestaError.Texto, Errores: respuestaError.Errores, ConectorEfectivo: null,
 		ConsultasFallidas: ObtenerConsultasFallidas(errores), UsoTókenes: UsoTókenesCero,
 		InferenciaMilisegundos: 0, InferenciaTotalMilisegundos: inferenciaTotalMilisegundos, CostoDólares: 0,
-		BúsquedasWeb: 0, ProveedorBúsquedaWeb: null, Citas: [], UnidadesInfracción: unidadesInfracción, FuenteInfracción: fuenteInfracción
+		BúsquedasWeb: 0, ProveedorBúsquedaWeb: null, Citas: [], UnidadesInfracción: unidadesInfracción,
+		FuenteInfracción: fuenteInfracción
 	};
 
 }
@@ -1287,7 +1307,8 @@ async function EjecutarModoDirecto(contexto: Contexto, entrada: EntradaIA, seña
 			const mensajeErrorDirecto = señalUsuario.aborted ? 'Solicitud cancelada por el usuario.' : ObtenerMensajeErrorIA(error);
 			if (esErrorConfiguración)
 				console.error('Error interno de configuración de IA al ejecutar un conector', { error: ObtenerMensajeError(error) });
-			erroresConectores.push({ Código: códigoError, Fuente: nombreConector, Error: mensajeErrorDirecto, DuraciónMilisegundos: milisegundosFallido });
+			erroresConectores.push({ Código: códigoError, Fuente: nombreConector, Error: mensajeErrorDirecto,
+				DuraciónMilisegundos: milisegundosFallido });
 
 			if (señalUsuario.aborted)
 				return ErrorIADirecto(erroresConectores, totalInferenciaMilisegundos, unidadesInfracción, fuenteInfracción); // Si el aborto vino del usuario, no probar respaldos: retornar inmediatamente.
@@ -1537,7 +1558,8 @@ interface Registro {
 function Registrar(contexto: Contexto, registro: Registro): void {
 
 	const tókenesSalida = registro.UsoTókenes.SalidaNoRazonamiento + registro.UsoTókenes.SalidaRazonamiento;
-	const totalTókenesEntrada = registro.UsoTókenes.EntradaCaché + registro.UsoTókenes.EntradaNoCaché + registro.UsoTókenes.EscrituraCaché;
+	const totalTókenesEntrada = registro.UsoTókenes.EntradaCaché + registro.UsoTókenes.EntradaNoCaché
+		+ registro.UsoTókenes.EscrituraCaché;
 
 	RegistrarEventoConPrefijo(contexto, 'IA.', 'Éxito', undefined, {
 		Conector: registro.Conector,
@@ -1889,7 +1911,7 @@ export function ObtenerClaveApi(contexto: Contexto, proveedor: ProveedorIA): str
 
     }
 	if (!valor || valor.length === 0)
-		throw new Error(`${PrefijoErrorConfiguraciónIA} La variable de entorno de la clave de API configurada está vacía o no está definida. Defínela en los secretos del Worker o en .dev.vars.`);
+		throw new Error(`${PrefijoErrorConfiguraciónIA} La variable de entorno de la clave de API configurada está vacía o no está definida. Declara su nombre con bindings.secret() en cloudflare.config.ts y guarda el valor en .dev.vars para desarrollo o en los secretos del Worker para producción.`);
     return valor;
 
 }

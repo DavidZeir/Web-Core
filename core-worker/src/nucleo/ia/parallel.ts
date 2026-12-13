@@ -9,11 +9,13 @@ export interface ArgumentosBúsquedaParallel {
 	search_queries: string[];
 }
 
+
 interface Fuente {
 	Identificador: string; // [S1], [S2], etc.
 	URL: string;
 	Título: string;
 }
+
 
 export interface EstadoBúsquedaParallel {
 	BúsquedasWeb: number;
@@ -24,10 +26,12 @@ export interface EstadoBúsquedaParallel {
 	FuentesPorIdentificador: Map<string, Fuente>; // [S1], [S2], etc.
 }
 
+
 export interface ResultadoBúsquedasParallel {
 	Salidas: string[];
 	LímiteAlcanzado: boolean;
 }
+
 
 export class ErrorParallel extends Error {
 
@@ -240,7 +244,8 @@ function ConstruirCitas(texto: string, estado: EstadoBúsquedaParallel): CitaIA[
 
 		const fuente = estado.FuentesPorIdentificador.get(coincidencia[1]);
 		if (!fuente || coincidencia.index === undefined) continue;
-		citas.push({ URL: fuente.URL, Título: fuente.Título, Inicio: coincidencia.index, Fin: coincidencia.index + coincidencia[0].length });
+		citas.push({ URL: fuente.URL, Título: fuente.Título, Inicio: coincidencia.index,
+			Fin: coincidencia.index + coincidencia[0].length });
 
 	}
 

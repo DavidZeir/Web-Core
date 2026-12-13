@@ -66,6 +66,7 @@ export interface LímitesDecimal {
 	MínimoMicros: bigint;
 }
 
+
 export class ErrorDecimal extends Error {
 
 
@@ -166,7 +167,8 @@ function ObtenerPartesFormatoDecimalValidadas(formatoDecimal: string, separadorD
 }
 
 
-function CrearPartesFormatoDecimalValidadas(formatoDecimal: string, separadorDecimales: string, separadorMiles: string): PartesFormatoDecimal {
+function CrearPartesFormatoDecimalValidadas(formatoDecimal: string, separadorDecimales: string,
+	separadorMiles: string): PartesFormatoDecimal {
 
 	if (separadorDecimales !== '' && separadorDecimales === separadorMiles)
 		throw new ErrorDecimal('FormatoDecimal inválido: los separadores deben existir y ser distintos');
@@ -507,7 +509,8 @@ export function FormatearMicrosConFormato(cantidadMicros: number, formatoDecimal
 	separadorMiles: string, microsYaValidados = false): string {
 
 	const microsValidados = microsYaValidados ? cantidadMicros : ValidarMicrosComoNúmero(cantidadMicros, 'Decimal.Micros');
-	const partes = formatoDecimal === FormatoDecimalJson && separadorDecimales === SeparadorDecimalesJson && separadorMiles === SeparadorMilesJson
+	const partes = formatoDecimal === FormatoDecimalJson && separadorDecimales === SeparadorDecimalesJson
+		&& separadorMiles === SeparadorMilesJson
 		? PartesFormatoDecimalJsonValidadas
 		: formatoDecimal === FormatoDecimal && separadorDecimales === SeparadorDecimales && separadorMiles === SeparadorMiles
 			? PartesFormatoDecimalNormalesValidadas

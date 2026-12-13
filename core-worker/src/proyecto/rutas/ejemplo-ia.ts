@@ -1,8 +1,8 @@
 import { ConectoresIA, ModelosIAEspecíficos, ProveedoresBúsquedaWeb } from '../../configuracion';
-import HtmlEjemploIACompilado from '../../../static/html/ejemplo-ia.html';
+import HtmlEjemploIA from '../../../static/html/ejemplo-ia.html';
 import { type Contexto } from '../../nucleo/global';
 import { ConsultarIA, ConsultaIAProtegida, ObtenerConectorDesdeModeloOConector } from '../../nucleo/ia';
-import { CargarHtmlLocal, ResponderErrorConMarco, ResponderHtmlConNonce, TipoError, EstadoError } from '../../nucleo/respuestas';
+import { ResponderErrorConMarco, ResponderHtmlConNonce, TipoError, EstadoError } from '../../nucleo/respuestas';
 
 
 export async function EjemploIA(contexto: Contexto): Promise<Response> {
@@ -29,9 +29,8 @@ export async function EjemploIA(contexto: Contexto): Promise<Response> {
 			}])),
 			proveedoresBusquedaWeb: ProveedoresBúsquedaWeb,
 		});
-		const htmlBase = await CargarHtmlLocal(contexto, HtmlEjemploIACompilado, '/html/ejemplo-ia.html');
 		const opcionesModelosIA = CrearOpcionesModelosIA();
-		const htmlPágina = htmlBase.replaceAll('[[opciones-modelos-ia]]', opcionesModelosIA)
+		const htmlPágina = HtmlEjemploIA.replaceAll('[[opciones-modelos-ia]]', opcionesModelosIA)
 			.replace('[[datos-registros-ia]]', datosRegistros).replace('[[idioma-ejemplo-ia]]', JSON.stringify(contexto.Idioma));
 
 		return ResponderHtmlConNonce(contexto, htmlPágina, true); // Esta vista de prueba conserva un script embebido porque funciona como una demo administrativa y de diagnóstico dentro de la propia ruta, con controles muy especificos para probar consultas y comparar resultados sin depender de otra pantalla del sitio. Como ese script no se quiere mover al JS global del proyecto, se le aplica nonce por respuesta para que pueda seguir ejecutandose en producción sin abrir unsafe-inline ni relajar la CSP general de todo el sitio.	

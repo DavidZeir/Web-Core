@@ -6,6 +6,7 @@ interface DetalleAntesIntercambioHtmx {
 	isError: boolean;
 }
 
+
 interface EventoAntesIntercambioHtmx extends Event { detail: DetalleAntesIntercambioHtmx; }
 
 document.body.addEventListener('htmx:beforeSwap', (event: Event) => { // Permite que HTMX inserte el fragmento HTML de error en el widget destino, sin tratar la respuesta como un error que bloquee la interfaz.
@@ -23,6 +24,7 @@ interface DetalleErrorRespuestaHtmx {
 	xhr: { status: number; };
 	pathInfo: { requestPath: string; };
 }
+
 
 interface EventoErrorRespuestaHtmx extends Event { detail: DetalleErrorRespuestaHtmx; }
 

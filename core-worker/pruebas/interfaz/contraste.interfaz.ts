@@ -78,7 +78,7 @@ for (const ruta of ListarPáginas()) {
 
 function ListarPáginas(): string[] { // Las rutas del núcleo y las del proyecto, para que una página nueva quede medida sin tener que acordarse de agregarla. Se leen como texto, igual que en paginas-publicas.interfaz.ts, porque cargar esos archivos arrastraría el resto del proyecto, que solo corre en el Worker.
 
-	const raíz = path.join(__dirname, '..', '..', 'src');
+	const raíz = path.join(import.meta.dirname, '..', '..', 'src');
 	const textos = [path.join(raíz, 'rutas.ts'), path.join(raíz, 'nucleo', 'rutas.ts')].map(archivo => fs.readFileSync(archivo, 'utf8'));
 	const rutasEscritas = textos.flatMap(texto => [...texto.matchAll(/^\s*'(\/[^']*)'\s*:/gm)].map(coincidencia => coincidencia[1]));
 	const nombresDeRutas = textos.flatMap(texto => [...texto.matchAll(/^\s*\[([\p{L}\p{N}_]+)\]\s*:/gmu)].map(coincidencia => coincidencia[1])); // Las claves con nombre, como [RutaDescargarMovimientos], que guardan su ruta en una constante.
@@ -100,7 +100,7 @@ function ListarPáginas(): string[] { // Las rutas del núcleo y las del proyect
 
 function LeerIdiomaPredeterminado(): string { // Se lee como texto, por la misma razón que las rutas.
 
-	const configuración = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'configuracion.ts'), 'utf8');
+	const configuración = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'src', 'configuracion.ts'), 'utf8');
 	const idioma = /const IdiomaPredeterminado\b[^=]*=\s*['"]([^'"]+)['"]/.exec(configuración)?.[1];
 	if (idioma === undefined) throw new Error('No se encontró IdiomaPredeterminado en src/configuracion.ts.');
 	return idioma;
@@ -110,7 +110,7 @@ function LeerIdiomaPredeterminado(): string { // Se lee como texto, por la misma
 
 function LeerTokenSesión(): string { // El token de la sesión del administrador de prueba, de su semilla, para no repetirlo aquí. Es administrador porque ese rol abre todas las páginas, también las que solo él puede ver.
 
-	const semilla = fs.readFileSync(path.join(__dirname, 'administrador-con-sesion.sql'), 'utf8');
+	const semilla = fs.readFileSync(path.join(import.meta.dirname, 'administrador-con-sesion.sql'), 'utf8');
 	const token = /sesion-token-opaco=([0-9a-f]+)/.exec(semilla)?.[1];
 	if (token === undefined) throw new Error('No se encontró el token de la sesión en administrador-con-sesion.sql.');
 	return token;

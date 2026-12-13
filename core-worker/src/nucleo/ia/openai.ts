@@ -4,9 +4,10 @@ import type { Contexto, ConectorIA, ProveedorIA } from '../global';
 import type { CitaIA, EntradaIA, EstadoUsoAcumulado, ParámetrosNormalizados, ResultadoConectorDirecto,
 	UnidadesInfracciónIA, UsoTókenes } from '../ia';
 import { AcumularUsoRonda, AplicarIdentificadorUsuario, AplicarParámetrosOpcionales, CrearFuenteInfracción, CrearUsoFacturable,
-	ErrorContenidoBloqueado, ErrorLímiteTókenes, ManejarRespuestaHttpError, ObtenerClaveApi, ObtenerUnidadesInfracciónBloqueoEstructurado,
-	ObtenerUnidadesInfracciónError, ProcesarEventoSse, ProcesarSseLineas, ResolverCadenaConectores, UsoTókenesCero,
-	UsoTókenesTarifaExtendidaCero, ValidarRespuestaFlujo, VerificarBloqueoProveedor, MensajeRespuestaBloqueadaPorFiltro } from '../ia';
+	ErrorContenidoBloqueado, ErrorLímiteTókenes, ManejarRespuestaHttpError, ObtenerClaveApi,
+	ObtenerUnidadesInfracciónBloqueoEstructurado, ObtenerUnidadesInfracciónError, ProcesarEventoSse, ProcesarSseLineas,
+	ResolverCadenaConectores, UsoTókenesCero, UsoTókenesTarifaExtendidaCero, ValidarRespuestaFlujo, VerificarBloqueoProveedor,
+	MensajeRespuestaBloqueadaPorFiltro } from '../ia';
 import { AñadirInstrucciónBúsquedaParallel, ConstruirHerramientaParallelResponses,
 	ConstruirResultadoParallel, CrearEstadoBúsquedaParallel, ProcesarLlamadasBúsquedaParallel } from './parallel';
 
@@ -53,6 +54,7 @@ interface UsageMetadataResponses { // No cambiar los nombres porque se necesitan
 		reasoning_tokens?: number;
 	};
 }
+
 
 interface ResultadoModeraciónIntegrada { type?: unknown; flagged?: unknown; }
 
@@ -151,7 +153,8 @@ export async function EjecutarOpenAIResponsesDirecto(contexto: Contexto, conecto
 	if (!respuesta.ok) await ManejarRespuestaHttpError(contexto, conector, respuesta);
 	const datos = await respuesta.json() as {
 		status?: string; error?: { code?: string; message?: string; }; incomplete_details?: { reason?: string; }; output_text?: string;
-		output?: { type?: string; action?: { type?: string; }; content?: { type?: string; text?: string; annotations?: AnotaciónResponses[]; }[]; }[]; usage?: UsageMetadataResponses; service_tier?: string;
+		output?: { type?: string; action?: { type?: string; }; content?: { type?: string; text?: string;
+			annotations?: AnotaciónResponses[]; }[]; }[]; usage?: UsageMetadataResponses; service_tier?: string;
 		moderation?: ModeraciónIntegrada;
 	};
 
@@ -185,8 +188,8 @@ export async function EjecutarOpenAIResponsesDirecto(contexto: Contexto, conecto
 	const uso = ObtenerUsoResponses(datos.usage);
 	const { UsoFacturable: usoFacturable, UsoTókenesTarifaExtendida: usoTókenesTarifaExtendida,
 		EsContextoLargo: esContextoLargo } = CrearUsoFacturable(conector, uso);
-	return { Texto: texto, Uso: uso, UsoFacturable: usoFacturable, UsoTókenesTarifaExtendida: usoTókenesTarifaExtendida, SolicitudesModelo: 1,
-		SolicitudesContextoLargo: esContextoLargo ? 1 : 0, BúsquedasWeb: búsquedasWeb,
+	return { Texto: texto, Uso: uso, UsoFacturable: usoFacturable, UsoTókenesTarifaExtendida: usoTókenesTarifaExtendida,
+		SolicitudesModelo: 1, SolicitudesContextoLargo: esContextoLargo ? 1 : 0, BúsquedasWeb: búsquedasWeb,
 		ProveedorBúsquedaWeb: entrada.BúsquedaWeb ? 'OpenAI' : undefined, Citas: citas,
 		UnidadesInfracción: unidadesInfracción,
 		FuenteInfracción: unidadesInfracción > 0 ? CrearFuenteInfracción(conector, 'moderation.input.flagged') : undefined };
@@ -205,7 +208,8 @@ async function EjecutarResponsesConParallel(contexto: Contexto, conector: Conect
 		usage?: UsageMetadataResponses; service_tier?: string; moderation?: ModeraciónIntegrada; };
 
 	const claveApi = ObtenerClaveApi(contexto, proveedor);
-	const parámetrosParallel = { ...parámetros, MensajeSistemaFinal: AñadirInstrucciónBúsquedaParallel(parámetros.MensajeSistemaFinal) };
+	const parámetrosParallel = { ...parámetros,
+		MensajeSistemaFinal: AñadirInstrucciónBúsquedaParallel(parámetros.MensajeSistemaFinal) };
 	const cuerpo = ConstruirCuerpoResponses(conector, entrada, parámetrosParallel, false); 
 	cuerpo.tools = [ConstruirHerramientaParallelResponses()];
 	cuerpo.tool_choice = entrada.ForzarBúsquedaWeb ? 'required' : 'auto';
@@ -376,7 +380,8 @@ export async function EjecutarOpenAIResponsesFlujo(contexto: Contexto, conector:
 
 	interface EventoSseResponses {
 		delta?: string; item?: { type?: string; action?: { type?: string; }; };
-		response?: { status?: string; incomplete_details?: { reason?: string; }; usage?: UsageMetadataResponses; service_tier?: string; };
+		response?: { status?: string; incomplete_details?: { reason?: string; }; usage?: UsageMetadataResponses;
+			service_tier?: string; };
 	} // 'type' y 'Error' vienen del EventoSseBase que ProcesarEventoSse intersecta internamente.
 	let estadoFinal: string | undefined;
 	let razónIncompleta: string | undefined;

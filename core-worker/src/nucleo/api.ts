@@ -2,7 +2,7 @@ import { type Contexto, XIdioma, XIdSolicitud, XClaveIdentidadUsuario, XClaveBli
 	CookiesNoEnviadasAApi, Sanear } from './global';
 import { AgregarCookiesRespuesta, AgregarSecureYDomainACookie } from './cookies';
 import { EmitirJwtIdentidad } from './tokenes';
-import { CrearDetallesError, EstadoError, ObtenerHtmlMarco, Responder, ResponderConFragmentos, TipoError, TipoRespuesta }
+import { CrearDetallesError, EstadoError, HtmlMarco, Responder, ResponderConFragmentos, TipoError, TipoRespuesta }
 	from './respuestas';
 
 
@@ -403,13 +403,12 @@ export async function ObtenerHtmlYResponderConMarco(contexto: Contexto, ruta: st
 	opcionesCookies?: OpcionesCookies, transformaciónAdicional?: (transformadorHtml: HTMLRewriter) => HTMLRewriter,
 	selectorContenido: string = '#contenido'): Promise<Response> { // Función simple para los casos de uso en los que el Worker simplemente pasa derecho la respuesta de la API al cliente. Aplicable para funciones que no requieren autenticación.
 
-	const [respuesta, htmlMarco] = await Promise.all([ObtenerHtml(contexto, ruta, parámetros, opcionesCookies),
-	ObtenerHtmlMarco(contexto)]);
+	const respuesta = await ObtenerHtml(contexto, ruta, parámetros, opcionesCookies);
 	const contenido = respuesta.Éxito ? [{ Selector: selectorContenido, Contenido: respuesta.Html, ComoHtml: true }] : [];
 	const detallesError = !respuesta.Éxito
 		? CrearDetallesError(TipoError.Api, respuesta.Estado as EstadoError, selectorContenido, respuesta.Html, undefined, true)
 		: undefined;
-	return ResponderConFragmentos(contexto, htmlMarco, contenido, transformaciónAdicional, detallesError);
+	return ResponderConFragmentos(contexto, HtmlMarco, contenido, transformaciónAdicional, detallesError);
 
 }
 

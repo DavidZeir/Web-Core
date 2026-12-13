@@ -16,7 +16,11 @@ const EtiquetaCierreRazonamiento = '</think>';
 
 export interface EstadoFiltroRazonamiento { EnRazonamiento: boolean; Búfer: string; }
 
-interface EventoSse { choices?: { finish_reason?: string | null; delta?: { content?: string; }; }[]; usage?: UsageMetadataCompatibleOpenAI; } // No cambiar los nombres porque se necesitan que sean estos para compatibilidad.
+
+interface EventoSse { // No cambiar los nombres porque se necesitan que sean estos para compatibilidad.
+	choices?: { finish_reason?: string | null; delta?: { content?: string; }; }[]; usage?: UsageMetadataCompatibleOpenAI;
+}
+
 
 export interface UsageMetadataCompatibleOpenAI { // No cambiar los nombres porque se necesitan que sean estos para compatibilidad.
 	prompt_tokens?: number;
@@ -26,7 +30,8 @@ export interface UsageMetadataCompatibleOpenAI { // No cambiar los nombres porqu
 }
 
 
-export function ConstruirMensajesEstándar(conector: ConectorIA, parámetros: ParámetrosNormalizados, entrada: EntradaIA): { role: string; content: string; }[] { // Construye el array estándar de mensajes [system?, user] usado por los formatos que aceptan 'role'/'content' (OpenAI-compatible y Cloudflare Workers AI).
+export function ConstruirMensajesEstándar(conector: ConectorIA, parámetros: ParámetrosNormalizados,
+	entrada: EntradaIA): { role: string; content: string; }[] { // Construye el array estándar de mensajes [system?, user] usado por los formatos que aceptan 'role'/'content' (OpenAI-compatible y Cloudflare Workers AI).
 
     const mensajes: { role: string; content: string; }[] = [];
     if (conector.SoportaMensajeSistema !== false && parámetros.MensajeSistemaFinal)
@@ -111,7 +116,8 @@ async function EjecutarConParallel(contexto: Contexto, conector: ConectorIA, pro
 		usage?: UsageMetadataCompatibleOpenAI; };
 
 	const claveApi = ObtenerClaveApi(contexto, proveedor);
-	const parámetrosParallel = { ...parámetros, MensajeSistemaFinal: AñadirInstrucciónBúsquedaParallel(parámetros.MensajeSistemaFinal) }; // Añade la instrucción de citación y búsqueda sin mutar los parámetros compartidos con otras rutas.
+	const parámetrosParallel = { ...parámetros,
+		MensajeSistemaFinal: AñadirInstrucciónBúsquedaParallel(parámetros.MensajeSistemaFinal) }; // Añade la instrucción de citación y búsqueda sin mutar los parámetros compartidos con otras rutas.
 	const cuerpo = ConstruirCuerpo(conector, entrada, parámetrosParallel, false); // Construye el contrato inicial de Chat Completions con los parámetros normalizados.
 	cuerpo.tools = [ConstruirHerramientaParallelChat()]; // Registra la herramienta externa que el modelo puede invocar para pedir búsquedas.
 

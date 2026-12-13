@@ -259,3 +259,29 @@
 	}
 
 }
+
+
+@layer semantica_local { /* El orden de las capas se fija al comienzo del archivo, antes de los estilos del marco. */
+
+	html[lang='es'] #enlace-cambiar-a-espanol,
+	html[lang='en'] #enlace-cambiar-a-ingles {
+		display: none;
+	}
+
+	html:not([data-tema='alternativo']) #enlace-tema-principal,
+	html[data-tema='alternativo'] #enlace-tema-alternativo { /* Solo se muestra el enlace al tema que no está activo. Pertenece a la capa local porque solo existe en el marco. */
+		display: none;
+	}
+
+	body > header, body > footer { /* El encabezado y el pie van de borde a borde con el color primario, y sus enlaces con el texto que se lee sobre él. Pertenece a la capa local porque solo existen en el marco. */
+		background: var(--color-primario);
+		color: var(--color-sobre-primario);
+		padding: var(--espacio-l);
+
+		& a {
+			color: var(--color-sobre-primario);
+		}
+
+	}
+
+}

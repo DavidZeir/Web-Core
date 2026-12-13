@@ -10,6 +10,7 @@ interface OpcionesDelCaso { // Lo que cambia cada caso. Lo que no diga queda com
 	Propio?: string; // Lo que se agrega a reglas-diseno-proyecto.mts, como un factor.
 	CssAparte?: string; // Un archivo CSS distinto de global.css.
 	HtmlAparte?: string; // Una plantilla.
+	Marco?: string; // El marco común, que Vite procesa antes de incorporar los fragmentos.
 }
 
 
@@ -149,6 +150,8 @@ const DiseñoConOpacidad = `${DiseñoDeEjemplo}
 const VariablesConOpacidad = Cambiar(VariablesDeEjemplo, "--espacio-l: 30px;", "--espacio-l: 30px;\n\t--opacidad-desactivado: 0.5;"); // Las variables de ejemplo con la opacidad de lo desactivado.
 
 const Casos: [string, number, OpcionesDelCaso][] = [
+	["El marco no adelanta capas a la hoja global", 1, { Marco: "<head><style>@layer semantica_local { header { display: flex } }</style></head>" }],
+	["Una capa en un fragmento y comentarios en el marco", 0, { HtmlAparte: "<style>@layer semantica_local { p { display: block } }</style>", Marco: "<!-- <style>@layer borrador {}</style> --><style>/* @layer ejemplo */</style>" }],
 	["Los ejemplos, sin cambios", 0, {}],
 	["Documentos sin llenar", 0, { Marca: Vaciar(MarcaDeEjemplo), Diseño: Vaciar(DiseñoDeEjemplo) }],
 	["Documento sin tablas, con valores en un párrafo", 0, { Marca: "# Marca\n\nEl primario es `#123456`, o `abcdef`, y el texto normal es `99`.\n", Diseño: null }],
@@ -315,6 +318,7 @@ function ContarErrores(opciones: OpcionesDelCaso): number { // Escribe los archi
 	fs.writeFileSync(path.join(CarpetaWorker, "static", "css", "global.css"), variables);
 	fs.writeFileSync(path.join(CarpetaWorker, "static", "css", "aparte.css"), cssAparte);
 	fs.writeFileSync(path.join(CarpetaWorker, "static", "html", "aparte.html"), htmlAparte);
+	fs.writeFileSync(path.join(CarpetaWorker, "static", "html", "marco.html"), opciones.Marco ?? "");
 	const declaraciónDeDiseño = diseño === null ? "" : "export const DocumentoDeDiseño = \"Bases/Diseño.md\";\n";
 	fs.writeFileSync(path.join(Carpeta, "Programas", "reglas-diseno-proyecto.mts"), `export const DocumentoDeMarca = "Bases/Marca.md";\n${declaraciónDeDiseño}${propio}`);
 	let errores = 0;

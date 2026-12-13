@@ -1,13 +1,16 @@
 import { AplicarIdiomaYCanonicalARespuestaHtml, ObtenerTextoEnIdioma } from './idiomas';
 import { ObtenerTipoContenidoDesdeExtensión, Sanear, type Contexto } from './global';
-import { ActivarTraducciónHtml, IdiomasSoportados } from '../configuracion';
+import { ActivarTraducciónHtml, IdiomasSoportados, NombreSitio } from '../configuracion';
 import { type BaseIssue } from 'valibot';
 import { ActualizarOCrearEtiquetasSeo } from './metadatos';
 import { EstablecerAtributoTema } from './temas';
-import HtmlErrorApiCompilado from '../../static/html/nucleo/error-api.html';
-import HtmlErrorAutenticaciónCompilado from '../../static/html/nucleo/error-autenticacion.html';
-import HtmlErrorEnlaceMágicoCompilado from '../../static/html/nucleo/error-enlace-magico.html';
+import HtmlErrorApi from '../../static/html/nucleo/error-api.html';
+import HtmlErrorAutenticación from '../../static/html/nucleo/error-autenticacion.html';
+import HtmlErrorEnlaceMágico from '../../static/html/nucleo/error-enlace-magico.html';
 import HtmlMarcoCompilado from '../../static/html/marco.html';
+
+
+export const HtmlMarco = HtmlMarcoCompilado.replace('[[nombre-sitio]]', () => Sanear(NombreSitio)); // El nombre es común a todas las solicitudes. Cada respuesta personaliza su propia copia del marco de Vite.
 
 
 type CreadorRespuesta = (contexto: Contexto, contenido: string, estado: number, cabeceras?: Headers) => Response;
@@ -16,10 +19,12 @@ export interface InserciónFragmento { Selector: string; Contenido: string; Como
 
 export enum TipoRespuesta { Json = 'json', Html = 'html', Texto = 'txt' }
 
+
 export enum EstadoError {
 	SolicitudInválida = 400, NoAutorizado = 401, NoEncontrado = 404, MétodoNoPermitido = 405,
 	ErrorServidor = 500, ServicioNoDisponible = 503
 }
+
 
 export enum TipoError { Api, Autenticación, EnlaceMágico, PáginaPropia } // Con PáginaPropia, el mensaje ya trae la página de error entera, con su título y sus acciones, así que no lleva plantilla.
 
@@ -44,8 +49,8 @@ function CrearRespuestaHtml(contexto: Contexto, contenidoHtml: string, estado = 
 	const directivasCspCierre = "base-uri 'self'; form-action 'self'; frame-ancestors 'none';"; // Directivas de cierre de superficie: base-uri evita que un <base> inyectado redirija URLs relativas a otro dominio, form-action restringe el destino de formularios (relevante en un framework HTML-first con HTMX), frame-ancestors es la versión moderna de X-Frame-Options y bloquea clickjacking desde iframes externos.
 
 	if (contexto.Local) {
-		cabeceras.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' http://127.0.0.1:3000; " +
-			`style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:3000 http://127.0.0.1:3000; ${directivasCspCierre}`); // Necesario para que funcione Browser Sync.
+		cabeceras.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; worker-src 'self' blob:; " +
+			`style-src 'self' 'unsafe-inline'; connect-src 'self'; ${directivasCspCierre}`); // Vite abre un Worker temporal para recuperar la conexión al reiniciar el servidor.
 	} else {
 
 		cabeceras.set('Content-Security-Policy', "default-src 'self'; script-src 'self' static.cloudflareinsights.com; " +
@@ -110,7 +115,7 @@ export async function Responder(contexto: Contexto, contenido: string, tipoRespu
 	const creadorRespuesta = ObtenerCreadorRespuesta(tipoRespuesta);
 	const cabeceras = new Headers();
 	const estadoEfectivo = estado ?? 200; // Si no se proporciona estado, usar 200 por defecto.
-	const { contenidoRespuesta } = await ResolverContenidoRespuesta(contexto, contenido, estadoEfectivo, tipoRespuesta, detallesError);
+	const { contenidoRespuesta } = ResolverContenidoRespuesta(contexto, contenido, estadoEfectivo, tipoRespuesta, detallesError);
 
 	AgregarCookiesACabeceras(cabeceras, contexto.CookiesRespuesta);
 
@@ -161,7 +166,7 @@ export async function ResponderConFragmentos(contexto: Contexto, htmlMarco: stri
 
 	const estadoRespuestaEfectivo = detallesError?.Estado ?? 200;
 	const resultadoRespuesta
-		= await ResolverContenidoRespuesta(contexto, htmlMarco, estadoRespuestaEfectivo, TipoRespuesta.Html, detallesError);
+		= ResolverContenidoRespuesta(contexto, htmlMarco, estadoRespuestaEfectivo, TipoRespuesta.Html, detallesError);
 	const selectorUbicaciónError = detallesError?.SelectorUbicación;
 
 	if (resultadoRespuesta.hayError && !selectorUbicaciónError)
@@ -207,11 +212,8 @@ export async function ResponderConFragmentos(contexto: Contexto, htmlMarco: stri
 export async function ResponderConMarco(contexto: Contexto, htmlContenido: string,
 	transformaciónAdicional?: (transformadorHtml: HTMLRewriter) => HTMLRewriter,
 	selectorContenido: string = '#contenido'): Promise<Response> {
-
-	const htmlMarco = await ObtenerHtmlMarco(contexto);
-	return ResponderConFragmentos(contexto, htmlMarco, [{ Selector: selectorContenido, Contenido: htmlContenido, ComoHtml: true }],
+	return ResponderConFragmentos(contexto, HtmlMarco, [{ Selector: selectorContenido, Contenido: htmlContenido, ComoHtml: true }],
 		transformaciónAdicional);
-
 }
 
 
@@ -220,7 +222,7 @@ export async function ResponderErrorConMarco(contexto: Contexto, mensajeError: s
 	erroresValidación: BaseIssue<unknown>[] = [], selectorError: string = '#contenido')
 	: Promise<Response> {
 
-	const htmlMarcoEfectivo = htmlMarco ?? await ObtenerHtmlMarco(contexto);
+	const htmlMarcoEfectivo = htmlMarco ?? HtmlMarco;
 	return ResponderConFragmentos(contexto, htmlMarcoEfectivo, [], undefined,
 		CrearDetallesError(tipoError, estadoError, selectorError, mensajeError, erroresValidación, permitirHtml));
 
@@ -324,8 +326,8 @@ function TransformarHtmlConCookies(contexto: Contexto, respuestaBase: Response, 
 }
 
 
-async function ObtenerContenidoError(contexto: Contexto, tipoRespuesta: TipoRespuesta, mensajeAlUsuario: string, tipoError?: TipoError,
-	permitirHtml: boolean = false): Promise<string> {
+function ObtenerContenidoError(tipoRespuesta: TipoRespuesta, mensajeAlUsuario: string, tipoError?: TipoError,
+	permitirHtml: boolean = false): string {
 
 	switch (tipoRespuesta) {
 
@@ -337,20 +339,11 @@ async function ObtenerContenidoError(contexto: Contexto, tipoRespuesta: TipoResp
 			if (tipoError === TipoError.PáginaPropia) {
 				return mensajeFinal; // Otra plantilla alrededor dejaría un panel dentro de otro, con dos títulos.
 			} else if (tipoError === TipoError.Autenticación) {
-
-				const htmlAutenticación = await CargarHtmlLocal(contexto, HtmlErrorAutenticaciónCompilado,
-					'/html/nucleo/error-autenticacion.html');
-				return htmlAutenticación.replace('{{mensaje-error-usuario}}', mensajeFinal);
-
+				return HtmlErrorAutenticación.replace('{{mensaje-error-usuario}}', mensajeFinal);
 			} else if (tipoError === TipoError.EnlaceMágico) {
-
-				const htmlEnlaceMágico = await CargarHtmlLocal(contexto, HtmlErrorEnlaceMágicoCompilado,
-					'/html/nucleo/error-enlace-magico.html');
-				return htmlEnlaceMágico.replace('{{mensaje-error-usuario}}', mensajeFinal);
-
+				return HtmlErrorEnlaceMágico.replace('{{mensaje-error-usuario}}', mensajeFinal);
 			} else {
-				const htmlErrorApi = await CargarHtmlLocal(contexto, HtmlErrorApiCompilado, '/html/nucleo/error-api.html');
-				return htmlErrorApi.replace('{{mensaje-error-usuario}}', mensajeFinal); // Se sanea solo porque es fácil en este caso que debe ser solo un valor. De todas maneras en el resto del sitio sigue existiendo riesgo de HTML no sanitizado porque no se pueden escapar los fragmentos HTML que vienen del servidor porque rompería el funcionamiento de HTMX.
+				return HtmlErrorApi.replace('{{mensaje-error-usuario}}', mensajeFinal); // Se sanea solo porque es fácil en este caso que debe ser solo un valor. De todas maneras en el resto del sitio sigue existiendo riesgo de HTML no sanitizado porque no se pueden escapar los fragmentos HTML que vienen del servidor porque rompería el funcionamiento de HTMX.
 			}
 
 		}
@@ -364,8 +357,8 @@ async function ObtenerContenidoError(contexto: Contexto, tipoRespuesta: TipoResp
 }
 
 
-async function ResolverContenidoRespuesta(contexto: Contexto, contenido: string, estado: number, tipoRespuesta: TipoRespuesta,
-	detallesError?: DetallesError): Promise<{ contenidoRespuesta: string; hayError: boolean; }> {
+function ResolverContenidoRespuesta(contexto: Contexto, contenido: string, estado: number, tipoRespuesta: TipoRespuesta,
+	detallesError?: DetallesError): { contenidoRespuesta: string; hayError: boolean; } {
 
 	let contenidoRespuesta = contenido;
 	const hayError = estado < 200 || estado >= 300;
@@ -387,7 +380,7 @@ async function ResolverContenidoRespuesta(contexto: Contexto, contenido: string,
 			detalleErrorCompleto = `Mensaje al usuario: ${mensajeAlUsuario}`;
 		}
 		console.error(`Error detectado: ${estado}. ${detalleErrorCompleto}`);
-		contenidoRespuesta = await ObtenerContenidoError(contexto, tipoRespuesta, mensajeAlUsuario, detallesError?.TipoError,
+		contenidoRespuesta = ObtenerContenidoError(tipoRespuesta, mensajeAlUsuario, detallesError?.TipoError,
 			detallesError?.PermitirHtml);
 
 	}
@@ -423,39 +416,6 @@ function AdjuntarCookiesSeguro(contexto: Contexto, respuestaOriginal: Response):
 
 	return respuestaFinal;
 
-}
-
-
-export async function CargarHtmlLocal(contexto: Contexto, htmlCompilado: string, rutaEnStatic: string): Promise<string> { // Carga un HTML local de forma dinámica en desarrollo (para que se puedan modificar y actualizar con F5 en el navegador) o usa la versión compilada en producción.
-
-	if (contexto.Local) {
-
-		let error = false;
-		try {
-
-			const respuesta = await contexto.Entorno.RECURSOS.fetch(new Request(`https://assets.local${rutaEnStatic}`)); // El binding RECURSOS siempre resuelve contra la carpeta definida en wrangler.jsonc.
-			if (respuesta.ok) {
-				return await respuesta.text();
-			} else {
-				error = true;
-			}
-
-		} catch (e) {
-			error = true;
-		}
-
-		if (error)
-			console.warn(`No se pudo cargar ${rutaEnStatic} dinámicamente, así que se usa la versión en memoria. Recargar con F5 en el navegador no actualizará los fragmentos HTML.`);
-
-	}
-
-	return htmlCompilado;
-
-}
-
-
-export async function ObtenerHtmlMarco(contexto: Contexto): Promise<string> {
-	return await CargarHtmlLocal(contexto, HtmlMarcoCompilado, '/html/marco.html');
 }
 
 

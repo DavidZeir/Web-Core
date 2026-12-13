@@ -97,14 +97,17 @@ function ListarArchivos(carpeta: string, extensión: string): string[] { // Los 
 }
 
 
-function BuscarPáginasConNonce(): Set<string> { // Las páginas de static/html que alguna ruta responde con ResponderHtmlConNonce, la única forma de responder un HTML con un script escrito adentro, porque le agrega el nonce que pide la política de seguridad. Las saca de los archivos de src que llaman a esa función, de las rutas '/html/...' que cargan con CargarHtmlLocal.
+function BuscarPáginasConNonce(carpetaHtml: string): Set<string> { // La excepción para scripts dentro del HTML abarca las plantillas que importa cada archivo que llama a ResponderHtmlConNonce.
 
 	const páginas = new Set<string>();
 	for (const archivo of ListarArchivos(path.join(Carpeta, "src"), ".ts")) {
 
 		const código = fs.readFileSync(archivo, "utf8");
-		if (código.includes("ResponderHtmlConNonce(")) {
-			for (const coincidencia of código.matchAll(/['"]\/html\/([^'"]+\.html)['"]/g)) páginas.add(coincidencia[1]);
+		if (/(?<!\bfunction\s+)\bResponderHtmlConNonce\s*\(/.test(código)) { // La declaración de la función en respuestas.ts no autoriza las plantillas de error ni el marco.
+			for (const coincidencia of código.matchAll(/^\s*import\s+\S+\s+from\s+['"]([^'"]+\.html)['"]/gm)) {
+				const archivoHtml = path.resolve(path.dirname(archivo), coincidencia[1]);
+				páginas.add(path.relative(carpetaHtml, archivoHtml).replaceAll("\\", "/"));
+			}
 		}
 
 	}
@@ -113,10 +116,10 @@ function BuscarPáginasConNonce(): Set<string> { // Las páginas de static/html 
 }
 
 
-function RevisarScriptsEnHtml(errores: string[]): void { // Revisa la regla del AGENTS.md de la plantilla que pide el JavaScript de las páginas en src-ui. En producción, la política de seguridad bloquea los scripts escritos dentro del HTML, y en local no, así que el error solo aparecería al desplegar. Solo se permiten en las páginas que se responden con ResponderHtmlConNonce.
+function RevisarScriptsEnHtml(errores: string[]): void { // El JavaScript de las páginas va en src-ui. Tanto en local como en producción, la política de seguridad bloquea los scripts escritos dentro del HTML, salvo en las páginas que usan ResponderHtmlConNonce.
 
-	const páginasConNonce = BuscarPáginasConNonce();
 	const carpetaHtml = path.join(Carpeta, "static", "html");
+	const páginasConNonce = BuscarPáginasConNonce(carpetaHtml);
 	for (const archivo of ListarArchivos(carpetaHtml, ".html")) {
 
 		const página = path.relative(carpetaHtml, archivo).replaceAll("\\", "/");

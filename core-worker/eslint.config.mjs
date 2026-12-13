@@ -6,8 +6,8 @@ import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import reglasTypeScript, { ComplementoGeneral } from "../Programas/reglas-typescript.mts"; // Las reglas generales de TypeScript, con el complemento de las reglas generales propias. El original es el de Web Core, y cada proyecto hecho desde Core guarda una copia idéntica, que no se edita: se edita el original y se vuelve a copiar. Node carga el .mts directamente, sin compilarlo.
 const __dirname = path.dirname(fileURLToPath(import.meta.url)); // Esto da la ruta real de la carpeta donde está este archivo.
-const rutaReglasPersonales = path.join(__dirname, "..", "Programas", "reglas-personales.mts"); // Reglas de estilo personales de quien trabaja en el proyecto, junto a las reglas generales de TypeScript. En los proyectos que se publican el archivo no va en git, para no imponérselas a todos los que los usan.
-const reglasPersonales = existsSync(rutaReglasPersonales) ? await import(pathToFileURL(rutaReglasPersonales).href) : undefined; // Se cargan solo si el archivo existe. Si no existe, el proyecto usa solo las reglas generales.
+const rutaReglasEstilo = path.join(__dirname, "..", "Programas", "reglas-estilo.mts"); // Reglas de estilo de ESLint, junto a las reglas generales de TypeScript.
+const reglasEstilo = existsSync(rutaReglasEstilo) ? await import(pathToFileURL(rutaReglasEstilo).href) : undefined; // Se cargan si el archivo existe. Si no existe, el proyecto usa solo las reglas generales.
 const SelectoresContexto = [ // Revisan la regla del AGENTS.md de la plantilla que pide que las funciones que necesitan el contexto lo reciban como primer parámetro y con el nombre contexto. Solo miran los parámetros de tipo Contexto, así que un contexto opcional, como 'contexto: Contexto | null = null', queda por fuera.
 	{ selector: ":function > Identifier.params[typeAnnotation.typeAnnotation.typeName.name='Contexto']:not(:first-child)", message: "Una función que necesita el contexto lo recibe como primer parámetro: contexto: Contexto." },
 	{ selector: ":function > Identifier.params[typeAnnotation.typeAnnotation.typeName.name='Contexto']:not([name=/^_?contexto$/])", message: "El parámetro del contexto se llama contexto: contexto: Contexto." }, // También vale _contexto, el nombre de descarte de una función que no lo usa.
@@ -40,9 +40,9 @@ export default [
 			"@typescript-eslint": tsPlugin,
 			"@stylistic": stylistic,
 			"generales": ComplementoGeneral, // Las reglas generales propias, para lo que ESLint no trae.
-			...(reglasPersonales === undefined ? {} : { "personales": reglasPersonales.ComplementoPersonal }), // El complemento con las reglas personales, solo si su archivo existe.
+			...(reglasEstilo === undefined ? {} : { "estilo": reglasEstilo.ComplementoEstilo }), // El complemento con las reglas de estilo, si su archivo existe.
 		},
-		rules: { ...reglasTypeScript, ...(reglasPersonales === undefined ? {} : reglasPersonales.default) } // Las reglas generales de TypeScript, más las personales cuando su archivo existe. Las propias de esta plantilla van en los bloques siguientes.
+		rules: { ...reglasTypeScript, ...(reglasEstilo === undefined ? {} : reglasEstilo.default) } // Las reglas generales de TypeScript, más las de estilo cuando su archivo existe. Las propias de esta plantilla van en los bloques siguientes.
 	},
 	{
 		files: ["src/nucleo/*.ts"], // Archivos de la raíz del núcleo, que es el mismo en todos los workers y por eso no puede depender del código propio de un proyecto.

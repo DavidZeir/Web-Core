@@ -211,8 +211,13 @@ function LeerDeclaracionesDeHtml(archivo: string, html: string): Declaración[] 
 
 	const sinSvg = html.replace(/<svg\b[\s\S]*?<\/svg>/gi, Blanquear);
 	const líneaDe = (posición: number): number => sinSvg.slice(0, posición).split("\n").length;
-	const deBloques = [...sinSvg.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
-		.flatMap(bloque => LeerDeclaraciones(archivo, bloque[1], líneaDe(bloque.index + bloque[0].indexOf(">") + 1)));
+	const deBloques = [...sinSvg.replace(/<!--[\s\S]*?-->/g, Blanquear).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+		.flatMap(bloque => {
+			const línea = líneaDe(bloque.index + bloque[0].indexOf(">") + 1);
+			if (archivo === "static/html/marco.html" && /@layer\b/i.test(bloque[1].replace(/\/\*[\s\S]*?\*\//g, Blanquear))) // Vite coloca el enlace a global.css al final de la cabecera. La primera capa que se declara fija su prioridad.
+				Errores.push(archivo + ":" + línea + ": lleva las capas del marco a static/css/global.css para conservar su orden al publicar.");
+			return LeerDeclaraciones(archivo, bloque[1], línea);
+		});
 	const deAtributos = [...sinSvg.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].flatMap(atributo => {
 
 		const fin = sinSvg.indexOf(">", atributo.index + atributo[0].length) + 1; // Donde termina la etiqueta que lleva el atributo.

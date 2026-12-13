@@ -18,6 +18,7 @@ interface UsageMetadata { // No cambiar los nombres porque se necesitan que sean
 	};
 }
 
+
 interface DetallesParada { // Anthropic puede enviar la confirmación del rechazo como stop_details en la respuesta directa o dentro de un evento SSE.
 	type?: string;
 	category?: string;

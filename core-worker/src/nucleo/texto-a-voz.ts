@@ -24,6 +24,7 @@ export interface EntradaTextoAVoz {
 	PermitirConector?: (nombreConector: string) => Promise<boolean>;
 }
 
+
 export interface ResultadoTextoAVoz {
 	Tipo: 'Respuesta' | 'Error';
 	Texto: string;
@@ -50,6 +51,7 @@ export interface ResultadoTextoAVoz {
 	FuenteInfracción?: FuenteInfracciónIA;
 }
 
+
 interface ResultadoConectorTextoAVoz {
 	Audio: Uint8Array;
 	DuraciónAudioSegundos: number;
@@ -64,6 +66,7 @@ interface ResultadoConectorTextoAVoz {
 	UnidadesInfracción: UnidadesInfracciónIA;
 	FuenteInfracción?: FuenteInfracciónIA;
 }
+
 
 interface ErrorConectorTextoAVoz extends ErrorIA { }
 
@@ -215,7 +218,8 @@ function ResolverIdiomaModeraciónTextoAVoz(idioma: unknown): Idioma {
 }
 
 
-async function GenerarTextoAVozRespuesta(contexto: Contexto, entrada: EntradaTextoAVoz, señal: AbortSignal): Promise<ResultadoTextoAVoz> {
+async function GenerarTextoAVozRespuesta(contexto: Contexto, entrada: EntradaTextoAVoz,
+	señal: AbortSignal): Promise<ResultadoTextoAVoz> {
 
 	const texto = ExigirTextoNoVacío(entrada.Texto, 'Texto debe ser texto no vacío');
 	const instruccionesVoz = NormalizarInstruccionesVoz(entrada.InstruccionesVoz);
@@ -293,7 +297,8 @@ function ResultadoErrorTextoAVoz(mensajeError: string, errores: ErrorIA[], unida
 		Errores: errores,
 		ExtensiónArchivo: 'mp3', Proveedor: '', Conector: '', ConectorEfectivo: null, ConsultasFallidas: ObtenerConsultasFallidas(errores),
 		Modelo: '', Idioma: '', Voz: null, CarácteresEntrada: 0,
-		TókenesEntrada: 0, DuraciónAudioSegundos: 0, CostoDólares: 0, Precios: { MinutoAudio: 0, MillónTókenesTextoEntrada: 0, MillónCarácteresAudio: 0 },
+		TókenesEntrada: 0, DuraciónAudioSegundos: 0, CostoDólares: 0,
+		Precios: { MinutoAudio: 0, MillónTókenesTextoEntrada: 0, MillónCarácteresAudio: 0 },
 		InferenciaMilisegundos: 0, InferenciaTotalMilisegundos: ObtenerInferenciaTotalErrores(errores), UsadoConectorRespaldo: false,
 		UnidadesInfracción: unidadesInfracción, FuenteInfracción: fuenteInfracción };
 
@@ -684,6 +689,7 @@ interface RespuestaMeloTTS {
 	audio?: string;
 }
 
+
 async function LlamarCloudflare(contexto: Contexto, conector: ConectorTextoAVoz, texto: string, idioma: string,
 	señal: AbortSignal): Promise<Uint8Array> {
 
@@ -731,6 +737,7 @@ interface RespuestaGoogleCloudTTS {
 	};
 }
 
+
 interface RespuestaLeídaGoogleCloudTTS {
 	DatosJson: RespuestaGoogleCloudTTS;
 	CuerpoCrudo: string;
@@ -751,6 +758,7 @@ interface RespuestaTokenGoogleCloud {
 	error?: string;
 	error_description?: string;
 }
+
 
 interface CacheTokenGoogleCloud {
 	Token: string;

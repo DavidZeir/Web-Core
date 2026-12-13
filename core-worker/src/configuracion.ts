@@ -1,17 +1,21 @@
-import { ConectorIA, Idioma, ProveedorIA, ServicioCorreo, ConectorTextoAVoz, ProveedorTextoAVoz } from './nucleo/tipos';
+import type { ConectorIA, Idioma, ProveedorIA, ServicioCorreo, ConectorTextoAVoz, ProveedorTextoAVoz } from './nucleo/tipos'; // Node lee esta configuración al preparar D1. La importación de tipos se elimina antes de ejecutar el archivo.
 
 
-export const NombreSitio = "Web Core"; // Propio de cada proyecto: al crear uno desde Web Core, se cambia por el suyo.
+export const NombreProyecto = 'core'; // Nombre corto que comparten el Worker, la base de datos y los identificadores de la API.
 
-export const CorreoEnvíoEnlacesMágicos = "entrar@core.test"; // Propio de cada proyecto: al crear uno desde Web Core, se cambia por el suyo.
+export const NombreSitio = "Web Core"; // Nombre visible del sitio, igual en todos los idiomas.
 
-export const DominioProducción = "core.test"; // Propio de cada proyecto: al crear uno desde Web Core, se cambia por el suyo. Necesario para los enlaces mágicos.
+export const NúmeroProyecto = '9999'; // Distingue los limitadores de enlaces de los demás proyectos de la cuenta.
 
-export const CorreoAdministrador = "administrador@core.test"; // Propio de cada proyecto: al crear uno desde Web Core, se cambia por el suyo. Debe ser un correo autorizado en la opción 'Destination Addreses' de Cloudflare.
+export const DominioProducción = "core.test"; // Sin protocolo ni ruta. También se usa para el mapa del sitio y el remitente.
 
-export const EmisorJwtIdentidad = 'core-worker'; // Propio de cada proyecto: al crear uno desde Web Core, se cambia por el suyo. Propiedad iss del JWT de identidad delegada.
+export const CorreoEnvíoEnlacesMágicos = 'entrar@' + DominioProducción;
 
-export const AudienciaJwtIdentidad = 'core-api'; // Propio de cada proyecto: al crear uno desde Web Core, se cambia por el suyo. Propiedad aud del JWT de identidad delegada.
+export const CorreoAdministrador = "administrador@core.test"; // Independiente del dominio del sitio. Debe ser un destino autorizado para recibir los reenvíos de Cloudflare.
+
+export const EmisorJwtIdentidad = NombreProyecto + '-worker'; // Propiedad iss del JWT de identidad delegada.
+
+export const AudienciaJwtIdentidad = NombreProyecto + '-api'; // Propiedad aud del JWT de identidad delegada.
 
 export const RutaTrasEntrar = '/inicio'; // Ruta configurable a la que se redirige tras un ingreso exitoso. Se carga completamente desde cero, no se rehidrata.
 
@@ -23,7 +27,7 @@ export const IdiomaRespaldo: Idioma = 'en'; // Idioma para los navegadores que p
 
 export const ActivarTraducciónHtml: boolean = true; // Controla el reemplazo de claves '{{clave}}' dentro de HTML marcado con 'trad'. Si es verdadero, se cargan los diccionarios y se sustituyen textos y atributos traducibles. Si es falso, el HTML se muestra como viene sin reemplazos y el rendimiento es ligeramente superior. Usualmente este valor es verdadero si hay más de un idioma soportado. Puede ser falso o verdadero con un solo idioma: verdadero, si se quieren centralizar los textos del sitio en el archivo de localización textos/xx.json correspondiente al idioma predeterminado o falso, si se quiere usar el HTML directo y mayor rendimiento.
 
-export const ServicioCorreoActivo: ServicioCorreo = ServicioCorreo.ZeptoMail; // Servicio usado para enviar todos los correos del sitio. Cuando CloudflareEmail salga de beta se debe configurar en núcleo/correos.ts antes de usarlo.
+export const ServicioCorreoActivo: `${ServicioCorreo}` = 'ZeptoMail'; // El tipo valida el proveedor de los correos sin cargar el enum en Node. Cuando CloudflareEmail salga de beta se debe configurar en núcleo/correos.ts antes de usarlo.
 
 export const MáximosCarácteresTítuloSeo: number = 70; // Límite de calidad para evitar títulos SEO demasiado largos en rutas canónicas indexables por buscadores.
 

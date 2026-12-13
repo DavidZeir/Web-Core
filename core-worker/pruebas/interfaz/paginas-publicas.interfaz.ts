@@ -35,7 +35,7 @@ for (const ruta of PáginasPúblicas) {
 
 function ListarPáginasPúblicas(): string[] { // Arma las rutas de la portada y de entrar en cada idioma de IdiomasSoportados: el predeterminado va sin prefijo, y los demás con el suyo, como /en/entrar. Así el mismo archivo sirve en todos los proyectos que salen de Web Core, aunque tengan otros idiomas.
 
-	const configuración = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'configuracion.ts'), 'utf8'); // Se lee como texto, igual que en reglas-plantilla.mts, porque cargar el archivo arrastraría el resto del proyecto, que solo corre en el Worker.
+	const configuración = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'src', 'configuracion.ts'), 'utf8'); // Se lee como texto, igual que en reglas-plantilla.mts, porque cargar el archivo arrastraría el resto del proyecto, que solo corre en el Worker.
 	const predeterminado = /const IdiomaPredeterminado\b[^=]*=\s*['"]([^'"]+)['"]/.exec(configuración)?.[1];
 	const soportados = /const IdiomasSoportados\b[^=]*=\s*\[([^\]]*)\]/.exec(configuración)?.[1];
 	if (predeterminado === undefined || soportados === undefined)

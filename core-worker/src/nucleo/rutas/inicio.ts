@@ -1,7 +1,6 @@
 import { type Contexto, Sanear } from '../global';
 import { ResponderConMarcoAutenticado } from '../autenticacion';
-import { CargarHtmlLocal } from '../respuestas';
-import HtmlInicioCompilado from '../../../static/html/nucleo/inicio.html';
+import HtmlInicio from '../../../static/html/nucleo/inicio.html';
 
 
 export async function Inicio(contexto: Contexto): Promise<Response> {
@@ -13,8 +12,7 @@ export async function Inicio(contexto: Contexto): Promise<Response> {
 			<p>{{inicio-rol}}: ${Sanear(contexto.Autenticación?.Usuario?.Rol)}</p>
 		</section>`
 		: '';
-	const htmlPágina = (await CargarHtmlLocal(contexto, HtmlInicioCompilado, '/html/nucleo/inicio.html'))
-		.replaceAll('[[detalles-desarrollo]]', detallesDesarrollo);
+	const htmlPágina = HtmlInicio.replaceAll('[[detalles-desarrollo]]', detallesDesarrollo);
 
 	return ResponderConMarcoAutenticado(contexto, htmlPágina);
 

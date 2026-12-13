@@ -158,12 +158,15 @@ dist
 .yarn/install-state.gz
 .pnp.\*
 
-# wrangler project
+# Datos locales, tipos y compilaciones de Cloudflare
 
 .dev.vars*
 !.dev.vars.example
 .env*
 !.env.example
+.cloudflare/
+
+# El estado de instalaciones anteriores también queda fuera de los sitios nuevos.
 .wrangler/
 
 # Playwright
@@ -173,6 +176,6 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
-# Archivos compilados de static/css y src-ui, que wrangler genera al iniciar la app y al desplegar
+# Los resultados locales anteriores no se publican con la plantilla.
 
 static/min/

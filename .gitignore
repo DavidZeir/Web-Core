@@ -365,5 +365,6 @@ FodyWeavers.xsd
 *.usecss
 .dev.vars
 /Temporal/
-# Reglas de estilo personales de ESLint, estén donde estén: no se imponen a quien use el proyecto. eslint.config.mjs las carga de Programas solo si el archivo existe.
-reglas-personales.mts
+
+# La configuración personal de Claude Code en este proyecto, como los permisos que cada quien aprueba con «No volver a preguntar». La compartida, .claude/settings.json, con las reglas duras del proyecto, sí entra.
+.claude/settings.local.json

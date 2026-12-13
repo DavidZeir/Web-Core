@@ -8,35 +8,8 @@
     <meta name="color-scheme" content="light"> <!-- Necesario para que no parpadee negro temporalmente. -->
     <link rel="icon" type="image/png" href="/img/favicon.png">
     <script src="/js/htmx.min.js" defer></script>
-    <script src="/min/global.js" defer></script>
-    <link rel="stylesheet" href="/min/global.css">
-    <style>
-
-        @layer semantica_local {
-            html[lang='es'] #enlace-cambiar-a-espanol,
-            html[lang='en'] #enlace-cambiar-a-ingles {
-                display: none;
-            }
-
-            html:not([data-tema='alternativo']) #enlace-tema-principal,
-            html[data-tema='alternativo'] #enlace-tema-alternativo { /* Solo se muestra el enlace al tema que no está activo. Pertenece a la capa local porque solo existe en el marco. */
-                display: none;
-            }
-
-            header, footer { /* El encabezado y el pie van de borde a borde con el color primario, y sus enlaces con el texto que se lee sobre él. Pertenece a la capa local porque solo existen en el marco. */
-                background: var(--color-primario);
-                color: var(--color-sobre-primario);
-                padding: var(--espacio-l);
-
-                & a {
-                    color: var(--color-sobre-primario);
-                }
-
-            }
-        }
-
-    </style>
-
+    <link rel="stylesheet" href="/static/css/global.css">
+    <script type="module" src="/src-ui/global.ts"></script>
 </head>
 
 
@@ -46,7 +19,7 @@
 
         <a href="/" style="display: flex; align-items: center; gap: var(--espacio-s); font-family: var(--fuente-destacada); font-size: var(--texto-2xl); font-weight: var(--peso-negrita); text-decoration: none;">
             <img src="/img/logo.svg" alt="" style="width: 36px; height: auto;">
-            {{marco-titulo-principal}}
+            [[nombre-sitio]]
         </a>
 
         <nav style="display: flex; align-items: center; justify-content: center; gap: var(--espacio-l); flex-wrap: wrap;">

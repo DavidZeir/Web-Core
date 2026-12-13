@@ -25,9 +25,11 @@ export enum ResultadoSolicitud { MensajeNeutro, CorreoInválido }
 
 export enum ResultadoValidación { Válido, TokenFaltante, TokenInválido, TokenVencido }
 
+
 export enum ResultadoEntrada {
 	SesiónCreada, YaAutenticado, UsuarioNoActivo, TokenFaltante, TokenInválido, TokenVencido, MétodoNoPermitido, ErrorSesión
 }
+
 
 export interface ResultadoSolicitudEnlace { Resultado: ResultadoSolicitud; CorreoParaMostrar: string; }
 

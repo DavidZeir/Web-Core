@@ -1,5 +1,6 @@
+import { MáximosCarácteresDescripciónSeo, MáximosCarácteresTítuloSeo, NombreSitio } from './configuracion';
 import { ConAutenticación } from './nucleo/autenticacion';
-import { DatosSeo, Manejador, ModoAutenticación } from './nucleo/global';
+import { Contexto, DatosSeo, Manejador, ModoAutenticación, Sanear } from './nucleo/global';
 import { ValidarMapaSeo } from './nucleo/seo';
 import { ManejadoresNúcleo, RutasExcluidasDeSitemapNúcleo } from './nucleo/rutas';
 import { Ejemplo } from './proyecto/rutas/ejemplo';
@@ -35,15 +36,31 @@ export const RutasExcluidasDeSitemap: string[] = [ // Añadir aquí rutas que no
 ];
 
 
+export async function AgregarPáginasDinámicasAlSitemap(_contexto: Contexto, _agregarPágina: (ruta: string) => void): Promise<void> {
+	return; // Cada sitio llama a agregarPágina con la ruta canónica de cada página publicada. Si la página tiene varios idiomas, usa ConstruirRutaConIdioma para cada versión publicada.
+}
+
+
+function AcortarTextoSeoPredeterminado(texto: string, máximo: number): string { // Solo se acortan los textos generados a partir del nombre del sitio.
+
+	if (texto.length <= máximo) return texto;
+	const espacio = texto.lastIndexOf(' ', máximo - 1); // Deja espacio para los puntos suspensivos y evita cortar una palabra si es posible.
+	const inicio = texto.slice(0, espacio > 0 ? espacio : máximo - 1).trimEnd();
+	return (inicio.isWellFormed() ? inicio : inicio.slice(0, -1)) + '…'; // Un corte dentro de una palabra puede partir un carácter que ocupa dos unidades de UTF-16.
+
+}
+
+
+const TítuloSeoPredeterminado = AcortarTextoSeoPredeterminado(NombreSitio, MáximosCarácteresTítuloSeo);
 const DatosSeoPredeterminados = {
 	es: {
-		Título: 'Web Core - Título de Web Core',
-		Descripción: 'Descripción de Web Core',
+		Título: TítuloSeoPredeterminado,
+		Descripción: AcortarTextoSeoPredeterminado('Descripción de ' + NombreSitio, MáximosCarácteresDescripciónSeo),
 		Imagen: '/img/imagen-redes.png'
 	},
 	en: {
-		Título: 'Web Core - Web Core Title',
-		Descripción: 'Web Core Description',
+		Título: TítuloSeoPredeterminado,
+		Descripción: AcortarTextoSeoPredeterminado(NombreSitio + ' Description', MáximosCarácteresDescripciónSeo),
 		Imagen: '/img/imagen-redes.png'
 	}
 };
@@ -55,3 +72,9 @@ export const MapaSeo: Record<string, Record<string, DatosSeo>> = ValidarMapaSeo(
 	'/inicio': DatosSeoPredeterminados,
 	'/sitemap.xml': DatosSeoPredeterminados,
 }, Manejadores, RutasExcluidasDeSitemap);
+
+
+for (const datos of Object.values(DatosSeoPredeterminados)) { // Las rutas comparten estos textos. Se sanean una vez después de validar el largo visible, porque un solo '&' ocupa cinco caracteres en HTML.
+	datos.Título = Sanear(datos.Título);
+	datos.Descripción = Sanear(datos.Descripción);
+}

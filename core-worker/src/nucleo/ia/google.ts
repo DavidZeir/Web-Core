@@ -57,7 +57,8 @@ export async function EjecutarGoogleDirecto(contexto: Contexto, conector: Conect
 		body: JSON.stringify(ConstruirCuerpo(conector, entrada, parámetros))
 	});
 	if (!respuesta.ok) await ManejarRespuestaHttpError(contexto, conector, respuesta);
-	const datos = await respuesta.json() as { candidates?: { finishReason?: string; finishMessage?: string; content?: { parts?: { text?: string; }[]; }; }[]; usageMetadata?: UsageMetadata; promptFeedback?: { blockReason?: string; }; };
+	const datos = await respuesta.json() as { candidates?: { finishReason?: string; finishMessage?: string;
+		content?: { parts?: { text?: string; }[]; }; }[]; usageMetadata?: UsageMetadata; promptFeedback?: { blockReason?: string; }; };
 	const candidato = datos.candidates?.[0];
 	if (candidato?.finishReason === 'MAX_TOKENS') throw new ErrorLímiteTókenes();
 	await VerificarBloqueoProveedor(conector, datos);
@@ -90,6 +91,8 @@ export async function EjecutarGoogleFlujo(contexto: Contexto, conector: Conector
 	const cuerpoFlujoGemini = await ValidarRespuestaFlujo(contexto, conector, respuesta);
 
 	interface ParteGemini { text?: string; thought?: boolean; } // thought === true indica que el part es razonamiento interno del modelo. Se filtra antes de emitir al cliente.
+
+
 	interface EventoSseGemini {
 		candidates?: {
 			finishReason?: string;

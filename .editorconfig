@@ -3,6 +3,7 @@ root = true
 # Los editores, como Visual Studio, escriben en LF lo que se edita a mano, igual que el .gitattributes en git.
 [*]
 end_of_line = lf
+charset = utf-8
 
 # Los .bat y los .cmd van en CRLF, como en el .gitattributes.
 [*.{bat,cmd}]

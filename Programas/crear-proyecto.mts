@@ -7,7 +7,7 @@
  * Web Core con sus bases, se detiene.
  *
  * Se corre con todos los argumentos, por ejemplo:
- * node Programas/crear-proyecto.mts --destino "D:\Proyectos\Web Nuevo" --nombre nuevo --nombre-correcto "Nuevo" --dominio nuevo.com
+ * node Programas/crear-proyecto.mts --destino "C:\Sitios\Web Nuevo" --nombre nuevo --nombre-correcto "Nuevo" --dominio nuevo.com
  *   --correo-administrador administrador@nuevo.com --numero-proyecto 1004 --id-base-de-datos pendiente
  */
 import { execFileSync } from 'node:child_process';
@@ -22,12 +22,12 @@ type Archivo = { Origen: string; Destino: string; Contenido: Buffer | string; };
 
 const Plantilla = path.resolve(import.meta.dirname, '..'); // La carpeta de Web Core, un nivel arriba de Programas, la carpeta de este archivo.
 const EsteArchivo = path.relative(Plantilla, import.meta.filename).replaceAll(path.sep, '/'); // Su ruta desde la plantilla, con /, como la da git, para no copiarlo: los proyectos nuevos no necesitan el generador.
-const ValoresDeCore = ['core-worker', 'core-api', 'core.test', 'bd-core', 'id-bd-core', '999901', '999902']; // Ninguno puede quedar en la copia. El nombre visible, Web Core, no está, porque también aparece como referencia a la plantilla, como en el pie de página o en los comentarios.
+const ValoresDeCore = ['core-worker', 'core-api', 'core.test', 'bd-core']; // Ninguno puede quedar en la copia. El nombre visible, Web Core, no está, porque también aparece como referencia a la plantilla, como en el pie de página o en los comentarios.
 
 Exigir(!fs.existsSync(path.join(Plantilla, 'Bases')), // Los proyectos solo salen de la copia pública, que no trae la carpeta Bases, porque las bases son del desarrollo de Web Core y no de los proyectos que salen de él. La copia privada se reconoce por esa carpeta, y no por el nombre de la carpeta de la plantilla ni por su remoto, que cambian en cada computador y en cada clon.
 	'Esta es la copia privada de Web Core, donde se desarrolla con sus bases. Los proyectos se crean desde Web Core Público, github.com/DavidZeir/Web-Core, o desde un clon suyo.');
 const Valores = LeerValores(process.argv.slice(2));
-const Raíz = path.basename(Valores.Destino).toLowerCase().replace(/\s+/g, '-'); // El nombre del package.json de la raíz sale de la carpeta del proyecto, como web-pago-gratis de Web Pago Gratis.
+const Raíz = path.basename(Valores.Destino).toLowerCase().replace(/\s+/g, '-'); // El nombre del package.json de la raíz sale de la carpeta del proyecto, como web-faro de Web Faro.
 const Worker = `${Valores.Nombre}-worker`; // La carpeta del worker, que en Core es core-worker.
 const NombreCorrecto = Valores.NombreCorrecto;
 const Reemplazos: Record<string, Cambio[]> = { // Por cada archivo de Core, los elementos completos que se reemplazan. Ningún otro texto se toca.
@@ -43,39 +43,21 @@ const Reemplazos: Record<string, Cambio[]> = { // Por cada archivo de Core, los 
 	],
 	'core-worker/package.json': [['"name": "core-worker",', `"name": "${Worker}",`, 1]],
 	'core-worker/package-lock.json': [['"name": "core-worker",', `"name": "${Worker}",`, 2]],
-	'core-worker/wrangler.jsonc': [
-		['"name": "core-worker",', `"name": "${Worker}",`, 1],
-		['{"pattern": "core.test", "custom_domain": true}', `{"pattern": "${Valores.Dominio}", "custom_domain": true}`, 1],
-		['"database_name": "bd-core", "database_id": "id-bd-core",',
-			`"database_name": "bd-${Valores.Nombre}", "database_id": "${Valores.IdBaseDeDatos}",`, 1],
-		['"namespace_id": "999901"', `"namespace_id": "${Valores.NúmeroProyecto}01"`, 1],
-		['"namespace_id": "999902"', `"namespace_id": "${Valores.NúmeroProyecto}02"`, 1],
+	'core-worker/cloudflare.config.ts': [
+		['const DeclararClavesGoogle = true;', 'const DeclararClavesGoogle = false;', 1], // El sitio nuevo arranca sin exigir claves hasta que el creador elija sus servicios.
+		['const DeclararClavesZeptoMail = true;', 'const DeclararClavesZeptoMail = false;', 1],
+		['const DeclararClaveOpenAI = true;', 'const DeclararClaveOpenAI = false;', 1],
+		['const DeclararClaveDeepInfra = true;', 'const DeclararClaveDeepInfra = false;', 1],
+		["id: '00000000-0000-4000-8000-000000000000'", `id: '${Valores.IdBaseDeDatos}'`, 1],
 	],
 	'core-worker/src/configuracion.ts': [
+		["export const NombreProyecto = 'core';", `export const NombreProyecto = '${Valores.Nombre}';`, 1],
 		['export const NombreSitio = "Web Core";', `export const NombreSitio = "${NombreCorrecto}";`, 1],
-		['export const CorreoEnvíoEnlacesMágicos = "entrar@core.test";',
-			`export const CorreoEnvíoEnlacesMágicos = "entrar@${Valores.Dominio}";`, 1],
+		["export const NúmeroProyecto = '9999';", `export const NúmeroProyecto = '${Valores.NúmeroProyecto}';`, 1],
 		['export const DominioProducción = "core.test";', `export const DominioProducción = "${Valores.Dominio}";`, 1],
 		['export const CorreoAdministrador = "administrador@core.test";',
-			`export const CorreoAdministrador = "${Valores.CorreoAdministrador}";`, 1],
-		["export const EmisorJwtIdentidad = 'core-worker';", `export const EmisorJwtIdentidad = '${Worker}';`, 1],
-		["export const AudienciaJwtIdentidad = 'core-api';", `export const AudienciaJwtIdentidad = '${Valores.Nombre}-api';`, 1],
+			`export const CorreoAdministrador = ${JSON.stringify(Valores.CorreoAdministrador)};`, 1],
 	],
-	'core-worker/src/rutas.ts': [
-		["Título: 'Web Core - Título de Web Core',",
-			`Título: '${NombreCorrecto} - Título de ${NombreCorrecto}',`, 1],
-		["Descripción: 'Descripción de Web Core',", `Descripción: 'Descripción de ${NombreCorrecto}',`, 1],
-		["Título: 'Web Core - Web Core Title',",
-			`Título: '${NombreCorrecto} - ${NombreCorrecto} Title',`, 1],
-		["Descripción: 'Web Core Description',", `Descripción: '${NombreCorrecto} Description',`, 1],
-	],
-	'core-worker/static/textos/es.json': [
-		['"marco-titulo-principal": "Web Core",', `"marco-titulo-principal": "${NombreCorrecto}",`, 1],
-	],
-	'core-worker/static/textos/en.json': [
-		['"marco-titulo-principal": "Web Core",', `"marco-titulo-principal": "${NombreCorrecto}",`, 1],
-	],
-	'core-worker/static/robots.txt': [['Sitemap: https://core.test/sitemap.xml', `Sitemap: https://${Valores.Dominio}/sitemap.xml`, 1]],
 };
 
 const Archivos = PrepararArchivos();
@@ -110,15 +92,24 @@ function LeerValores(argumentos: string[]): Valores { // Lee los argumentos, de 
 	Exigir(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(valores.Dominio), '--dominio tiene que ser un dominio en minúsculas, como nuevo.com.');
 	Exigir(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valores.CorreoAdministrador), '--correo-administrador tiene que ser un correo.');
 	Exigir(/^[1-9][0-9]*$/.test(valores.NúmeroProyecto),
-		'--numero-proyecto tiene que ser un número, porque los limitadores de correos de wrangler.jsonc lo usan como identificador.');
-	Exigir(valores.NombreCorrecto.trim() !== '' && valores.IdBaseDeDatos.trim() !== ''
-		&& !/["'\\\u0000-\u001f]/.test(valores.NombreCorrecto + valores.IdBaseDeDatos),
-		'--nombre-correcto y --id-base-de-datos no pueden ir vacíos ni llevar comillas, barras invertidas o saltos de línea, porque van dentro de textos entre comillas.');
+		'--numero-proyecto tiene que ser un número, porque los limitadores de correos de cloudflare.config.ts lo usan como identificador.');
+	Exigir(valores.NúmeroProyecto !== '9999', '--numero-proyecto 9999 está reservado para los limitadores de correo de Web Core.');
+	Exigir(valores.NombreCorrecto.trim() !== '' && !/["'\\\u0000-\u001f]/.test(valores.NombreCorrecto),
+		'--nombre-correcto no puede ir vacío ni llevar comillas, barras invertidas o saltos de línea.');
+	if (valores.IdBaseDeDatos === 'pendiente') valores.IdBaseDeDatos = '00000000-0000-4000-8000-000000000000'; // Las migraciones locales de cf exigen un identificador incluso antes de conectar una base real.
+	Exigir(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(valores.IdBaseDeDatos),
+		'--id-base-de-datos debe ser el identificador de D1 en formato UUID o la palabra pendiente para trabajar sin cuenta.');
 	Exigir(afueraDeLaPlantilla, 'El destino no puede ser la plantilla ni estar dentro de ella.');
 	Exigir(fs.existsSync(path.dirname(valores.Destino)),
 		`No existe la carpeta donde iría el proyecto: ${path.dirname(valores.Destino)}.`);
-	Exigir(!fs.existsSync(valores.Destino) || fs.readdirSync(valores.Destino).length === 0,
-		`${valores.Destino} ya existe y no está vacía.`);
+	if (fs.existsSync(valores.Destino)) {
+
+		const entradas = fs.readdirSync(valores.Destino, { withFileTypes: true });
+		const soloPermisosLocales = entradas.length === 1 && entradas[0].isDirectory() && entradas[0].name === '.claude'
+			&& fs.readdirSync(path.join(valores.Destino, '.claude')).every(nombre => nombre === 'settings.local.json'); // Claude Code puede guardar permisos al abrir la conversación antes de crear el sitio.
+		Exigir(entradas.length === 0 || soloPermisosLocales, `${valores.Destino} ya existe y no está vacía.`);
+
+	}
 	return valores;
 
 }
@@ -126,10 +117,13 @@ function LeerValores(argumentos: string[]): Valores { // Lee los argumentos, de 
 
 function PrepararArchivos(): Archivo[] { // Lee cada archivo que se copia y le aplica sus reemplazos en memoria, sin escribir nada todavía.
 
-	const listados = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-		{ cwd: Plantilla, encoding: 'utf8' }).split('\0'); // Lo que git guarda o no ignora, así que no se copian las claves, como .dev.vars, ni lo que se arma solo, como node_modules o .wrangler.
-	const rutas = [...new Set(listados)].filter(ruta => ruta !== '' && ruta !== EsteArchivo
-		&& !ruta.startsWith('Temporal/') && fs.existsSync(path.join(Plantilla, ruta))); // Sin los borrados que git todavía tiene en su índice, y sin Temporal/, por si la plantilla guarda ahí proyectos de ejemplo.
+	const excluir = ['Bases/**', 'Historial/**', 'Archivos/**', 'Temporal/**', 'Secretos/**', 'Secrets/**', '.dev.vars*', '.env*', '*.key', '*.pem', '*.pfx', '*.p12',
+		'.claude/settings.local.json', 'node_modules/**', '.cloudflare/**', '.wrangler/**', 'static/min/**', 'test-results/**', 'playwright-report/**', 'blob-report/**']; // Tampoco se copian si se incluyeron en git por error.
+	const pruebasGenerador = ['sitio.mts', 'plantilla.mts', 'migracion.interfaz.ts']; // Solo Web Core prueba la creación de sitios. Las demás pruebas sí acompañan al proyecto nuevo.
+	const listados = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...excluir.map(ruta => ':(exclude,glob,icase)**/' + ruta),
+		...pruebasGenerador.map(archivo => ':(exclude)core-worker/pruebas/interfaz/aceptacion/' + archivo)],
+		{ cwd: Plantilla, encoding: 'utf8' }).split('\0');
+	const rutas = [...new Set(listados)].filter(ruta => ruta !== '' && ruta !== EsteArchivo && fs.existsSync(path.join(Plantilla, ruta))); // Sin los borrados que git todavía tiene en su índice.
 	for (const ruta of Object.keys(Reemplazos))
 		if (!rutas.includes(ruta))
 			Fallar(`La lista de reemplazos tiene ${ruta}, pero la plantilla ya no lo tiene. Hay que poner la lista al día.`);
@@ -182,7 +176,8 @@ function Escribir(archivos: Archivo[]): void { // Crea el proyecto nuevo. Solo l
 		fs.mkdirSync(path.dirname(archivo.Destino), { recursive: true });
 		fs.writeFileSync(archivo.Destino, archivo.Contenido);
 	}
-	console.log(`Proyecto creado en ${Valores.Destino}, con ${archivos.length} archivos.`);
+	fs.writeFileSync(path.join(Valores.Destino, Worker, '.dev.vars'), '', { flag: 'wx' }); // El sitio arranca sin claves. Nunca se copia el archivo de la plantilla ni se reemplaza uno existente.
+	console.log(`Proyecto creado en ${Valores.Destino}, con ${archivos.length + 1} archivos.`);
 
 }
 
@@ -190,16 +185,15 @@ function Escribir(archivos: Archivo[]): void { // Crea el proyecto nuevo. Solo l
 function MostrarLoQueFalta(): void { // Lo que el generador no hace, porque es de git, de Cloudflare, de las claves o de Trabajo Agéntico, y queda para hacer a mano.
 
 	const pasos = [
-		`Instalar las dependencias, desde un PowerShell normal: npm install --prefix "${path.join(Valores.Destino, Worker)}"`,
-		'Crear el repositorio de git y su remoto.',
-		`Crear ${Worker}/.dev.vars con las claves del proyecto, si las necesita. Las de Core no se copian.`,
-		`Crear en Cloudflare bd-${Valores.Nombre} y poner su identificador en wrangler.jsonc.`,
-		`Comprobar que ningún otro worker de la cuenta de Cloudflare use el número ${Valores.NúmeroProyecto}, porque los limitadores de correos lo necesitan único.`,
-		'Configurar el dominio en wrangler.jsonc cuando se vaya a publicar.',
-		'Solo si se está usando Trabajo Agéntico: seguir la sección Inicio de un proyecto de su Configuración.md. Sin él, este paso no aplica.',
+		`Instala las dependencias desde una terminal normal con npm ci --prefix "${path.join(Valores.Destino, Worker)}".`,
+		'Inicia un repositorio local con git init en la raíz del proyecto para que las reglas puedan revisar sus archivos.',
+		'Ejecuta npm run iniciar en esa raíz para preparar la base local y abrir el sitio. Allí también puedes usar npm run verificador completo.',
+		`En ${Worker}, ejecuta npm run build para compilar y npm run simular-publicacion para comprobar la publicación sin subir nada.`,
+		`Antes de publicar, comprueba el identificador de bd-${Valores.Nombre} en cloudflare.config.ts, el dominio y el número de proyecto ${Valores.NúmeroProyecto} en src/configuracion.ts. Cada proyecto de la cuenta necesita un número distinto para sus limitadores.`,
+		'Guarda las claves de los servicios que actives fuera de Git. La plantilla no copia claves.',
+		'Si usas Trabajo Agéntico, sigue la sección Inicio de un proyecto de su Configuración.md. Si quieres compartir el código o respaldarlo, conecta un repositorio remoto.',
 	];
-	console.log(`\nLo que falta hacer a mano:\n${pasos.map((paso, i) => `${i + 1}. ${paso}`).join('\n')}`);
-
+	console.log(`\nSiguientes pasos:\n${pasos.map((paso, i) => `${i + 1}. ${paso}`).join('\n')}`);
 }
 
 

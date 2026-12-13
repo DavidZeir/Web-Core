@@ -67,10 +67,12 @@ function ConstruirEtiquetasRedesSociales(título: string, descripción: string, 
 }
 
 
-export function RegistrarEtiquetasSeo(contexto: Contexto, transformadorHtml: HTMLRewriter, detallesIdioma?: DetallesIdioma): HTMLRewriter {
+export function RegistrarEtiquetasSeo(contexto: Contexto, transformadorHtml: HTMLRewriter,
+	detallesIdioma?: DetallesIdioma): HTMLRewriter {
 
 	const urlOrigen: string = detallesIdioma?.UrlOrigen ?? contexto.Url.origin;
-	const rutaCanónica = detallesIdioma ? ConstruirRutaConIdioma(detallesIdioma.Idioma, detallesIdioma.RutaCanónicaSinPrefijo) : contexto.Url.pathname;
+	const rutaCanónica = detallesIdioma ? ConstruirRutaConIdioma(detallesIdioma.Idioma, detallesIdioma.RutaCanónicaSinPrefijo)
+		: contexto.Url.pathname;
 	const etiquetaCanónica = ConstruirEtiquetaCanonical(urlOrigen, rutaCanónica);
 	const hrefCanónica = Sanear(`${urlOrigen}${rutaCanónica}`);
 	const datosSeo = contexto.DatosSeo;
@@ -79,7 +81,8 @@ export function RegistrarEtiquetasSeo(contexto: Contexto, transformadorHtml: HTM
 	const imagenSeo = datosSeo ? ConstruirUrlAbsolutaImagen(contexto,
 		RealizarSustitucionesSeo(datosSeo.Imagen, contexto.SustitucionesSeo)) : '';
 	const urlSeo = `${urlOrigen}${rutaCanónica}`;
-	const estadoEtiquetasSeo = { canonicalEncontrada: false, headProcesado: false, títuloEncontrado: false, descripciónEncontrada: false };
+	const estadoEtiquetasSeo = { canonicalEncontrada: false, headProcesado: false, títuloEncontrado: false,
+		descripciónEncontrada: false };
 
 	transformadorHtml = transformadorHtml.on('title', {
 

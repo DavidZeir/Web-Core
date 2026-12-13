@@ -122,7 +122,8 @@ let Procesador: ProcesadorCorreo | null = null;
 export function EstablecerProcesadorCorreo(función: ProcesadorCorreo): void { Procesador = función; }
 
 
-export async function ProcesarCorreo(mensaje: ForwardableEmailMessage, entorno: Entorno, contexto: ExecutionContext): Promise<boolean> { // Se encarga de procesar los correos entrantes utilizando el procesador definido. Devuelve verdadero si el correo fue procesado o falso si no hay procesador definido, el procesador no maneja el correo (devuelve false) o lanza un error. En caso de error, también se registra un evento con el detalle del error.
+export async function ProcesarCorreo(mensaje: ForwardableEmailMessage, entorno: Entorno,
+	contexto: ExecutionContext): Promise<boolean> { // Se encarga de procesar los correos entrantes utilizando el procesador definido. Devuelve verdadero si el correo fue procesado o falso si no hay procesador definido, el procesador no maneja el correo (devuelve false) o lanza un error. En caso de error, también se registra un evento con el detalle del error.
 
 	if (Procesador) {
 

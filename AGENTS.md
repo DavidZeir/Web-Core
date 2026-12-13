@@ -2,8 +2,17 @@
 
 Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear sitios y servicios web en Cloudflare Workers. El núcleo no es un paquete actualizable: cada proyecto copia su código, lo adapta y lo hace suyo.
 
+Para crear un sitio o preparar un clon, consulta [Crear un sitio](Crear%20un%20sitio.md). Si configuras el ingreso o una clave de IA más adelante, ve a [Conectar servicios opcionales](Crear%20un%20sitio.md#conectar-servicios-opcionales).
+
+## Codificación de archivos
+
+Lee los archivos de Web Core en UTF-8 y guarda los cambios en UTF-8 sin BOM. Usa la herramienta que prefieras.
+
+En PowerShell, lee con `Get-Content -Encoding UTF8`. En PowerShell 7, guarda con `Set-Content -Encoding utf8NoBOM`.
+
 ## Estructura
 
+- `src/configuracion.ts`: Datos compartidos del sitio. Declara el dominio una sola vez en `DominioProducción`. El correo de administración se configura por separado.
 - `src/nucleo`: Base de código reutilizable del sistema.
 - `src/proyecto` o `src/[otro-nombre]`: Código propio del proyecto.
 - `src/rutas.ts`: Registro principal de las rutas del proyecto.
@@ -16,7 +25,7 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
 
 - Prioriza las soluciones simples, explícitas y fáciles de entender.
 
-- No guardes secretos en el repositorio. Usa el `.dev.vars` local y los secretos de Wrangler.
+- Declara en `cloudflare.config.ts` los nombres de las claves que requieran los servicios activos con `bindings.secret()`. Guarda los valores fuera de Git, en `.dev.vars` para desarrollo y como secretos de Cloudflare para producción.
 
 - Si una ruta requiere un usuario autenticado, protégela con `ConAutenticación`.
 
@@ -28,7 +37,7 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
 
 - En lo posible, no modifiques `src/nucleo`. Si crees que debes hacerlo, pídele permiso al Director (el humano desarrollador) con muy buenos argumentos. El núcleo solo se puede modificar cuando el cambio es de verdad general y sirve también para otros proyectos.
 
-- Excepción a la regla anterior: Si agregas una variable de entorno o un secreto nuevo, decláralo en `src/nucleo/global.ts` > `Entorno` y usa ese nombre desde allí.
+- Excepción a la regla anterior: Declara cada recurso o variable en `worker.env` de `cloudflare.config.ts`. Para una clave, usa `bindings.secret()`. Si hace falta un tipo adicional, decláralo en `src/nucleo/global.ts` > `Entorno`. El tipo por sí solo no le da el valor al Worker.
 
 - No agregues capas de compatibilidad, sistemas de complementos (plugins) ni abstracciones pensadas para mantener una API estable entre versiones de `src/nucleo`.
 
@@ -40,7 +49,9 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
 
 - No escribas cookies directamente en los encabezados dentro de las rutas. Acumúlalas en `contexto.CookiesRespuesta` o usa las funciones que ya existen en `src/nucleo/autenticacion.ts` o `src/nucleo/respuestas.ts`.
 
-- Si agregas una ruta pública e indexable, agrégala a `src/rutas.ts` > `MapaSeo`. Si es interna, de prueba, con autenticación, de HTMX o no le aporta valor al SEO, agrégala a `RutasExcluidasDeSitemap`.
+- Registra las rutas públicas e indexables en `src/rutas.ts` > `MapaSeo`. Pon las rutas internas, de prueba, con autenticación, de HTMX o sin valor para buscadores en `RutasExcluidasDeSitemap`.
+
+- Si las páginas públicas e indexables salen de los datos del sitio, agrega la ruta canónica de cada versión publicada con `AgregarPáginasDinámicasAlSitemap()`. Usa `ConstruirRutaConIdioma()` si hay varios idiomas.
 
 - Para las tareas no críticas que pueden correr después de responderle al usuario, usa `contexto.Ejecución.waitUntil()`.
 
@@ -56,7 +67,13 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
 
 - Para las páginas normales, usa `ResponderConMarco()`, para que `static/html/marco.html` siga siendo el marco fijo del sitio. Normalmente, el archivo HTML auxiliar solo debe tener el contenido que se inserta en `#contenido`. Si una ruta de verdad necesita saltarse `marco.html` y devolver un documento HTML completo e independiente, pregúntale primero al Director y explícale por qué no basta el marco estándar.
 
-- Al editar `marco.html`, no quites el enlace a `softwaredrones.com`, el `<header>`, el `<footer>`, el enlace `Entrar`, el selector de idioma ni la regla CSS del `<style>` que usa el selector de idioma. Adáptalos al diseño nuevo y quítalos solo si el Director lo pide explícitamente.
+- Al editar `marco.html`, no quites el enlace a `softwaredrones.com`, el `<header>`, el `<footer>`, el enlace `Entrar`, el selector de idioma ni la regla de `static/css/global.css` que oculta el idioma seleccionado. Adáptalos al diseño nuevo y quítalos solo si el Director lo pide explícitamente.
+
+- El marcador `[[nombre-sitio]]` de `static/html/marco.html` muestra el nombre del sitio en el encabezado.
+
+- Enlaza los módulos y las hojas de estilo compartidas en `static/html/marco.html`. Vite procesa el marco antes de que el Worker inserte los fragmentos de cada página. Si solo una página necesita un módulo, comprueba en `src-ui/global.ts` si está abierta y cárgalo con `import()`.
+
+- En el marco, enlaza `/static/css/global.css` antes de las demás hojas de estilo y de los módulos que importan CSS para conservar el orden de las capas. Ignora la sugerencia del servidor local de acortar la ruta a `/css/global.css`, porque esa dirección sirve el archivo sin procesar.
 
 - Usa `static/css/global.css` solo para los estilos, las variables y las clases semánticas que se aplican a varias páginas o que definen la identidad visual compartida del sitio.
 
@@ -65,7 +82,7 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
 
 - Usa un bloque `<style>` dentro del archivo HTML auxiliar para los estilos que son solo de esa página o de ese componente.
 
-- El JavaScript de una página va en `src-ui/`, como en `src-ui/global.ts`, y nunca en un `<script>` escrito dentro del HTML. En producción, la política de seguridad bloquea esos scripts, y en local no, así que el error solo aparecería al desplegar. Es la defensa contra el XSS, el ataque más común en la web. Las únicas excepciones son las páginas que se responden con `ResponderHtmlConNonce`, como las de prueba, que le dan a su script una clave al azar en cada respuesta, que un atacante no puede adivinar. Lo comprueba `npm run reglas`.
+- El JavaScript de una página va en `src-ui/`, como en `src-ui/global.ts`, y nunca en un `<script>` escrito dentro del HTML. La política de seguridad bloquea esos scripts tanto en desarrollo como en producción. Es la defensa contra el XSS, el ataque más común en la web. Las únicas excepciones son las páginas que se responden con `ResponderHtmlConNonce`, como las de prueba, que le dan a su script una clave al azar en cada respuesta, que un atacante no puede adivinar. Lo comprueba `npm run reglas`.
 
 - Todo el texto que ve el usuario debe ir en los archivos `static/textos/xx.json` de los idiomas soportados, según `src/configuracion.ts` > `IdiomasSoportados`. En el HTML, usa claves entre llaves dobles, como `{{algun-texto}}`.
 
@@ -83,7 +100,7 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
 - **Skills de Cloudflare:** `https://github.com/cloudflare/skills/tree/main/skills`. Antes de hacer algo nuevo con Cloudflare, lee en línea la skill del tema y síguela, sin instalarla, para que esté siempre al día. Si Cloudflare agrega una que no está en esta lista, búscala en el enlace.
   - **[agents-sdk](https://raw.githubusercontent.com/cloudflare/skills/main/skills/agents-sdk/SKILL.md):** Al construir agentes de IA con estado sobre Cloudflare, con el Agents SDK.
   - **[basin](https://raw.githubusercontent.com/cloudflare/skills/main/skills/basin/SKILL.md):** Para la analítica: llevar datos a tablas Iceberg en R2, manejar sus catálogos y consultarlas con SQL. Antes se llamaban Pipelines, R2 Data Catalog y R2 SQL.
-  - **[cf-cli](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cf-cli/SKILL.md):** Al usar el CLI `cf` de Cloudflare, o para elegir entre `cf` y Wrangler.
+  - **[cf-cli](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cf-cli/SKILL.md):** Al usar Cloudflare CLI (`cf`), la herramienta de este proyecto para desarrollar, compilar, probar y publicar.
   - **[cloudflare](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare/SKILL.md):** Cuando haya que elegir qué producto de Cloudflare usar para una necesidad nueva.
   - **[cloudflare-email-service](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare-email-service/SKILL.md):** Al enviar o recibir correo con Cloudflare, con Email Sending y Email Routing.
   - **[cloudflare-one](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare-one/SKILL.md):** Para la red y los accesos de una empresa con Zero Trust: Access, Gateway, WARP o Tunnel.
@@ -99,8 +116,23 @@ Este repositorio usa una base de código, el núcleo (`src/nucleo`), para crear 
   - **[web-perf](https://raw.githubusercontent.com/cloudflare/skills/main/skills/web-perf/SKILL.md):** Al mejorar la velocidad de carga de las páginas, como las Core Web Vitals o el puntaje de Lighthouse.
   - **[workers-best-practices](https://raw.githubusercontent.com/cloudflare/skills/main/skills/workers-best-practices/SKILL.md):** Al escribir o revisar el código de un Worker.
   - **[workers-profiling](https://raw.githubusercontent.com/cloudflare/skills/main/skills/workers-profiling/SKILL.md):** Cuando un Worker o un Durable Object desplegado gasta mucha CPU o memoria.
-  - **[wrangler](https://raw.githubusercontent.com/cloudflare/skills/main/skills/wrangler/SKILL.md):** Al usar los comandos de Wrangler, como el desarrollo local, los despliegues o los recursos de D1, KV, R2 y las colas.
+  - **[Workflows](https://github.com/cloudflare/skills/blob/main/skills/cloudflare/references/workflows/README.md).** Referencia de la habilidad general de Cloudflare. Considera Workflows si una función del sitio necesita guardar el avance entre varios pasos, reintentar un paso que falló o esperar una aprobación antes de continuar. [Documentación de Workflows](https://developers.cloudflare.com/workflows/).
+
+- Usa [Local Explorer](https://developers.cloudflare.com/workers/local-development/local-explorer/) cuando necesites comprobar qué guardó el sitio en D1 u otros recursos locales durante una prueba.
+
+## Desarrollo local y publicación
+
+- Desde la raíz, ejecuta `npm run iniciar` para iniciar el sitio en un puerto libre. El comando muestra la dirección y cómo detener el proceso. Si falla, consulta `Temporal/aplicacion.log`.
+- Para ver la salida en primer plano, ejecuta `npm run dev` en la carpeta del Worker. Requiere un archivo `.dev.vars` en esa carpeta. Vite actualiza la página al guardar cambios de HTML, CSS o JavaScript.
+- Ambos comandos aplican las migraciones a la base D1 local. Los datos se conservan en `.cloudflare/state` dentro del Worker. Las pruebas usan una base independiente. Para consultar o migrar D1 en el computador, usa siempre `--local`.
+- Workers AI está desactivado en el arranque local habitual y en las pruebas automáticas. Para probar sus modelos (`@cf/`), pide autorización al Director porque las consultas pueden generar cargos. Desde la carpeta del Worker, inicia sesión con `npx cf auth login` y ejecuta `npm run dev -- --mode ia-remota`. D1 sigue siendo local.
+- Desde la raíz, usa `npm run verificador ligero` durante el desarrollo y `npm run verificador completo` para comprobar todo el proyecto, incluida la interfaz.
+- Desde la carpeta del Worker, usa `npm run build` para compilar o `npm run simular-publicacion` para compilar y validar el resultado sin subirlo a Cloudflare. Ejecuta `npm run deploy` solo cuando el Director pida publicar el sitio.
+
+## Registros y demoras
+
+Ante un error o una demora, sigue [Investigar problemas](Investigar%20problemas.md). En el sitio publicado, consulta primero los registros del Worker con `cf`. Si no explican la demora, mide los pasos relevantes con `RegistrarEventoConPrefijo()`.
 
 ## Tipos
 
-Corre `npx wrangler types` después de cambiar los bindings en `wrangler.jsonc`.
+Dentro del Worker, `npm run typecheck` ejecuta `cf workers types` y luego comprueba el código con TypeScript. Hazlo al cambiar los recursos en `cloudflare.config.ts`. El Verificador también lo hace en sus dos modos. Los tipos generados en `.cloudflare/types` se regeneran localmente y quedan fuera de Git.

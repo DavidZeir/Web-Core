@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 const Raíz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); // La raíz de esta copia de trabajo, un nivel arriba de Programas, la carpeta de este archivo.
 const CarpetaPrincipal = BuscarCarpetaPrincipal();
 const Worker = BuscarWorker();
-const ArchivosQueSeCopian = ['USE Scribe/USE Scribe.exe', 'Programas/reglas-personales.mts']; // Los que git no trae porque están ignorados, y que hacen falta en la copia de trabajo: lo que necesita la aplicación, y las reglas personales del linter, para que el Verificador de la copia de trabajo las aplique igual que el de la carpeta principal. Nunca las claves.
+const ArchivosQueSeCopian = ['USE Scribe/USE Scribe.exe']; // Los que git no trae porque están ignorados, y que hacen falta en la copia de trabajo: lo que necesita la aplicación. Nunca las claves.
 const ArchivosDeClaves = ['.dev.vars', `${Worker}/.dev.vars`]; // Las claves de desarrollo, en la raíz o en el worker. Se enlazan a las de la carpeta principal y nunca se copian.
 
 for (const archivo of ArchivosQueSeCopian) Copiar(archivo);
 for (const archivo of ArchivosDeClaves) Enlazar(archivo);
 if (fs.existsSync(path.join(Raíz, 'package-lock.json'))) Correr('npm ci', Raíz); // La raíz casi nunca tiene dependencias propias, pero si las tiene, también se instalan.
 Correr('npm ci', path.join(Raíz, Worker)); // Instala en el worker exactamente lo que dice su package-lock.json.
-AlistarBaseDeDatos();
+Correr('node ../Programas/base-local.mjs', path.join(Raíz, Worker)); // Aplica las migraciones en la D1 local de esta copia.
 console.log('\nLa copia de trabajo quedó lista. La aplicación se inicia con npm run iniciar.');
 
 
@@ -24,16 +24,16 @@ function BuscarCarpetaPrincipal() { // La carpeta principal del repositorio, que
 	const carpetaGitCompartida = path.resolve(Raíz, Git('rev-parse', '--git-common-dir')); // La carpeta de git que comparten la carpeta principal y todas sus copias de trabajo, que es la de la principal.
 	if (carpetaGit.toLowerCase() === carpetaGitCompartida.toLowerCase())
 		Detener('esta es la carpeta principal, y npm run alistar es solo para las copias de trabajo. Aquí ya están las dependencias, las claves y la base de datos.');
-	return path.dirname(carpetaGitCompartida);
+	return path.join(path.dirname(carpetaGitCompartida), Git('rev-parse', '--show-prefix')); // La misma carpeta en la principal. Casi siempre es su raíz, pero si la web está en una carpeta de un repositorio más grande, como un subproyecto, es esa carpeta. --show-prefix da su ruta desde la raíz del repositorio, y queda vacía cuando la web está en la raíz.
 
 }
 
 
-function BuscarWorker() { // La carpeta del worker: la única de la raíz que termina en -worker y tiene un wrangler.jsonc. Así este archivo sirve igual en todos los proyectos, sin nombrar el suyo.
+function BuscarWorker() { // La carpeta del worker: la única de la raíz que termina en -worker y tiene un cloudflare.config.ts. Así este archivo sirve igual en todos los proyectos, sin nombrar el suyo.
 
 	const workers = fs.readdirSync(Raíz, { withFileTypes: true })
-		.filter(e => e.isDirectory() && e.name.endsWith('-worker') && fs.existsSync(path.join(Raíz, e.name, 'wrangler.jsonc')));
-	if (workers.length !== 1) Detener(`se esperaba una sola carpeta que termine en -worker y tenga un wrangler.jsonc, y hay ${workers.length}.`);
+		.filter(e => e.isDirectory() && e.name.endsWith('-worker') && fs.existsSync(path.join(Raíz, e.name, 'cloudflare.config.ts')));
+	if (workers.length !== 1) Detener(`se esperaba una sola carpeta que termine en -worker y tenga un cloudflare.config.ts, y hay ${workers.length}.`);
 	return workers[0].name;
 
 }
@@ -75,20 +75,6 @@ function Enlazar(archivo) { // Crea en esta copia de trabajo un enlace simbólic
 		}
 		console.log(`Enlazado: ${archivo}`);
 
-	}
-
-}
-
-
-function AlistarBaseDeDatos() { // Crea la base de datos local con sus migraciones, nunca la de producción.
-
-	const carpetaWorker = path.join(Raíz, Worker);
-	const configuración = fs.readFileSync(path.join(carpetaWorker, 'wrangler.jsonc'), 'utf8').split('\n').filter(l => !l.trim().startsWith('//')); // Sin las líneas comentadas, porque una base comentada no se usa.
-	const bases = [...configuración.join('\n').matchAll(/"database_name"\s*:\s*"([^"]+)"/g)].map(c => c[1]); // Las bases D1 del worker.
-	if (bases.length === 0) {
-		console.log('\nSin base de datos que alistar: el worker no tiene bases D1.');
-	} else {
-		for (const base of bases) Correr(`npx wrangler d1 migrations apply ${base} --local`, carpetaWorker); // Con --local, las migraciones van a la base local de esta copia de trabajo, y nunca a la de producción.
 	}
 
 }

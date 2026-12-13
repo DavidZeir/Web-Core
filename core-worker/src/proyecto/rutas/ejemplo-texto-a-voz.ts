@@ -1,9 +1,9 @@
 import { type Contexto, ObtenerMensajeError, Sanear } from '../../nucleo/global';
 import { ErrorTextoAVozNoReintentable, GenerarTextoAVozDirecto } from '../../nucleo/texto-a-voz';
 import { VocesGeminiTextoAVoz, VocesKokoroTextoAVoz } from '../../configuracion';
-import { CargarHtmlLocal, CrearRespuestaBinaria, EstadoError, ResponderErrorConMarco, ResponderHtmlConNonce,
+import { CrearRespuestaBinaria, EstadoError, ResponderErrorConMarco, ResponderHtmlConNonce,
 	ResponderSoloGetYPostPermitidos, TipoError } from '../../nucleo/respuestas';
-import HtmlEjemploTextoAVozCompilado from '../../../static/html/ejemplo-texto-a-voz.html';
+import HtmlEjemploTextoAVoz from '../../../static/html/ejemplo-texto-a-voz.html';
 
 
 const MarcadorOpcionesVocesTextoAVoz = '[[opciones-voces-texto-a-voz]]';
@@ -74,12 +74,9 @@ export async function EjemploTextoAVoz(contexto: Contexto): Promise<Response> {
 }
 
 
-async function ResponderPaginaEjemploTextoAVoz(contexto: Contexto): Promise<Response> {
-
-	const htmlBase = await CargarHtmlLocal(contexto, HtmlEjemploTextoAVozCompilado, '/html/ejemplo-texto-a-voz.html');
-	const html = htmlBase.replace(MarcadorOpcionesVocesTextoAVoz, CrearOpcionesVocesTextoAVoz());
+function ResponderPaginaEjemploTextoAVoz(contexto: Contexto): Promise<Response> {
+	const html = HtmlEjemploTextoAVoz.replace(MarcadorOpcionesVocesTextoAVoz, CrearOpcionesVocesTextoAVoz());
 	return ResponderHtmlConNonce(contexto, html, true);
-
 }
 
 

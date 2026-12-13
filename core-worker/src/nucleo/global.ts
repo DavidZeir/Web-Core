@@ -1,29 +1,25 @@
 import { CorreoAdministrador, DominioProducción, IdiomasSoportados } from "../configuracion"; // Este módulo no debe tener ninguna importación desde otros módulos a excepción de configuracion.ts para las variables particulares del sitio. Sólo se agregan aquí funciones que sean usadas por dos o más módulos. Si se empiezan a agregar varias funciones globales que están relacionadas con el mismo tema, es preferible mover esas funciones a su propio módulo.
 import { ConectorIA, Idioma, ProveedorIA, ServicioCorreo, FormatoProveedorIA, FormatoRespuestaCloudflare, EstiloRazonamiento, ModoEspecialOpenAI } from "./tipos";
-export type { ConectorIA, Idioma, ProveedorIA, FormatoProveedorIA, FormatoRespuestaCloudflare, EstiloRazonamiento, ModoEspecialOpenAI }; // Como el archivo tipos.ts es solo un artificio para evitar ciclos entre nucleo/global.ts > configuracion.ts se reexportan los tipos en este archivo para que el consumidor de estos no tenga que buscarlos en tipos.ts si no directamente en global.
+export type { ConectorIA, Idioma, ProveedorIA, FormatoProveedorIA, FormatoRespuestaCloudflare, EstiloRazonamiento,
+	ModoEspecialOpenAI }; // Como el archivo tipos.ts es solo un artificio para evitar ciclos entre nucleo/global.ts > configuracion.ts se reexportan los tipos en este archivo para que el consumidor de estos no tenga que buscarlos en tipos.ts si no directamente en global.
 export { ServicioCorreo };
 
 
-export interface Entorno {
+export interface Entorno extends Cloudflare.Env { // Cloudflare genera los tipos de los recursos declarados en cloudflare.config.ts. Aquí van los datos adicionales del proyecto.
 	API_URL?: string;
-	MODO_EJECUCION?: string; // En .dev.vars se establece con valor 'local' para forzar comportamiento de desarrollo.
+	MODO_EJECUCION?: string; // Vite lo establece en 'local' al iniciar el servidor de desarrollo.
 	CORREO_ADMINISTRADOR_PRIVADO?: string; // Sobreescritura privada opcional para alertas, reenvíos y avisos internos. Se usa cuando no se quiere que el CorreoAdministrador escrito en el código aparezca en repositorios públicos.
 	CLAVE_BLINDAJE_API: string; // Clave que el Worker inyecta en X-Clave-Blindaje-API para autenticarse con la API.
 	COLA_ALERTAS_SUPERVISOR?: Queue<MensajeAlerta>; // Necesaria para el supervisor de servicios.
-	RECURSOS: Fetcher; // Necesario para obtener los recursos (archivos html) en depuración y que se actualicen con F5 en el navegador y los textos de localización.
 	ARCHIVOS_PUBLICOS: R2Bucket; // Bucket de R2 para archivos públicos del proyecto.
 	ARCHIVOS_PRIVADOS: R2Bucket; // Bucket de R2 para archivos internos o sensibles del proyecto.
 	CORREOS_RECIBIDOS: R2Bucket; // Bucket de R2 configurado como receptor de correos entrantes para el dominio, necesario para procesar correos relevantes como reportes DMARC o correos administrativos que se quieran procesar desde el Worker.
-	BASE_DE_DATOS: D1Database; // Necesaria para la base de datos y para la autenticación.
-	LIMITADOR_CORREO_ENLACE_MAGICO: RateLimit; // Necesario para el enlace mágico. Limitación por correo normalizado para solicitudes de enlace mágico.
-	LIMITADOR_IP_ENLACE_MAGICO: RateLimit; // Necesario para el enlace mágico. Limitación por IP para solicitudes de enlace mágico.
 	CLAVE_HMAC: string; // Necesario para el enlace mágico. Clave del servidor para generar HMAC de claves de limitación a partir de correo e IP, evitando almacenar correos o IPs en texto plano en los registros de Cloudflare.
 	TOKEN_ENVIO_ENLACES: string; // Necesario para el envío de correos.
 	ID_CLIENTE_GOOGLE: string; // Necesario para el botón de Google. Client ID de la aplicación registrada en Google Cloud Console.
 	CLAVE_CLIENTE_GOOGLE: string; // Necesario para el botón de Google. Client Secret de la aplicación registrada en Google Cloud Console.
 	CLAVE_IDENTIDAD_USUARIO_API: string; // Clave dedicada para firmar el JWT efímero de identidad delegada del usuario hacia la API.
 	CLAVE_IDENTIDAD_USUARIO_CLIENTE: string; // Clave dedicada para firmar y verificar la cookie JWT de cliente usada exclusivamente en el Worker para autenticación criptográfica sin necesidad de consultar la base de datos.
-	IA: Ai; // Cloudflare Workers AI para el proveedor Cloudflare. Solo se usa cuando el conector apunta a un modelo @cf/.
 	CLAVE_OPENAI: string; // Clave de la API del proveedor OpenAI. Referenciada por nombre desde ProveedoresIA['open-ai'].clave.
 	CLAVE_ANTHROPIC: string; // Clave de la API del proveedor Anthropic. Referenciada por nombre desde ProveedoresIA['anthropic'].clave.
 	CLAVE_GOOGLE: string; // Clave de la API del proveedor Google Gemini. Referenciada por nombre desde ProveedoresIA['google'].clave.
@@ -75,7 +71,7 @@ export interface Contexto {
 	Solicitud: Request; // Sin readonly, por si se necesita clonarla y reemplazarla.
 	readonly Ejecución: ExecutionContext;
 	readonly Url: URL;
-	readonly Local: boolean; // Verdadero cuando la URL base efectiva apunta a localhost o 127.0.0.1.
+	readonly Local: boolean; // Verdadero cuando MODO_EJECUCION indica desarrollo local.
 	readonly TieneApi: boolean; // Verdadero cuando API_URL está configurada y el sitio debe comunicarse con una API de un servidor tradicional.
 	readonly OrigenEsperado: string; // Origin base efectivo (protocolo + host + puerto). En sitios con API se usa para validar que las URLs construidas no desvíen a otro esquema o puerto.
 	readonly DominioCookies: string; // Dominio compartido derivado desde la URL base efectiva quitando el prefijo 'api.' del hostname.
@@ -97,6 +93,7 @@ export interface DatosSeo {
 	Imagen: string; // Una imagen de 1200x630px para compartir en redes sociales.
 }
 
+
 export interface DatosCliente { País: string | null; Ciudad: string | null; Robot: boolean; Tipo: TipoCliente; }
 
 export enum TipoCliente { Móvil = 'Móvil', Escritorio = 'Escritorio' }
@@ -104,8 +101,6 @@ export enum TipoCliente { Móvil = 'Móvil', Escritorio = 'Escritorio' }
 export type Autenticación = { Usuario: UsuarioAutenticado | null; ModoResuelto: ModoAutenticación; Mensaje: string; };
 
 export enum ModoAutenticación { Cliente = 'Cliente', BaseDeDatos = 'BaseDeDatos' } // Valor estándar para amr. Controla la bifurcación entre el método de autenticación apoyado por cookie en el cliente (criptográfica en Edge) vs el método de autenticación que solo consulta en base de datos.
-
-export const DominioYPuertoLocal = "127.0.0.1:3000"; // Necesario para probar los enlaces mágicos. Usar 127.0.0.1:8787 si no se está usando Browser Sync.
 
 export const XIdioma = 'X-Idioma';
 
@@ -233,8 +228,7 @@ export async function ObtenerIdentificadorUsuarioParaTerceros(autenticación: Au
 
 
 export function ObtenerOrigenSolicitud(contexto: Contexto): string { // Centraliza la extracción del origen del sitio para que el ajuste por modo local quede en un único lugar.
-	if (contexto.Local) return `http://${DominioYPuertoLocal}`;
-	else return `https://${DominioProducción}`;
+	return contexto.Local ? contexto.Url.origin : 'https://' + DominioProducción; // El enlace debe abrirse en el mismo puerto de la copia que lo solicitó.
 }
 
 
@@ -415,7 +409,8 @@ export function TextoContieneTodos(texto: string, textosBuscados: readonly strin
 
 export function DecodificarContenidoCorreo(contenidoCorreo: string): string { // Se decodifica primero quoted-printable convirtiendo =XX en %XX, luego se pasa por decodeURIComponent. Si el contenido original contenía un % no escapado primero se convierte a quoted-printable.
 
-	const contenidoTextoPlano = contenidoCorreo.match(/Content-Type:\s*text\/plain\b[\s\S]*?\r?\n\r?\n([\s\S]*?)(?:\r?\n--)/)?.[1] ?? contenidoCorreo; // El correo viene como multipart con texto plano y HTML, aquí se toma solo la parte text/plain porque es la que sirve para extraer datos y evita que el HTML, CSS, headers, firmas DKIM, imágenes y links rastreadores dañen la decodificación.
+	const contenidoTextoPlano = contenidoCorreo.match(/Content-Type:\s*text\/plain\b[\s\S]*?\r?\n\r?\n([\s\S]*?)(?:\r?\n--)/)?.[1]
+		?? contenidoCorreo; // El correo viene como multipart con texto plano y HTML, aquí se toma solo la parte text/plain porque es la que sirve para extraer datos y evita que el HTML, CSS, headers, firmas DKIM, imágenes y links rastreadores dañen la decodificación.
 
 	const descodificado = contenidoTextoPlano.replace(/=\r?\n/g, "") // En quoted-printable, un '=' al final de línea no es un carácter real, solo indica que el correo partió una línea larga y que toca pegarla con la siguiente.
 		.replace(/%/g, "%25") // Antes de usar decodeURIComponent se protegen los porcentajes que ya venían en el correo, para que textos como '100%' o links con '%20' no revienten el decodificador.

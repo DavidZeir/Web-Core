@@ -20,6 +20,7 @@ export interface TarifaContextoLargoIA {
 	MultiplicadorSalida: number;
 }
 
+
 export enum ServicioCorreo { ZeptoMail = 'ZeptoMail', CloudflareEmail = 'CloudflareEmail' }
 
 export type Idioma = 'en' | 'es';
@@ -30,6 +31,7 @@ export interface ProveedorIA {
 	Formato: FormatoProveedorIA;
 	MáximosTókenesSalidaTípicos?: number; // Límite técnico típico de tókenes de salida que el proveedor acepta para cada solicitud generativa.
 }
+
 
 export interface ConectorIA {
 	Nombre: string; // Alias legible del conector, coincide con la clave de ConectoresIA en configuracion.ts.
@@ -54,6 +56,7 @@ export interface ConectorIA {
 	Precios: PreciosIA;
 }
 
+
 export interface PreciosIA { // USD por millón de tókenes.
 	EntradaCaché: number;
 	EntradaNoCaché: number;
@@ -63,6 +66,7 @@ export interface PreciosIA { // USD por millón de tókenes.
 	EscrituraCachéLargaDuración: number; // 1 hora para Anthropic. 30 minutos para OpenAI.
 	AlmacenamientoCachéPorHora: number; // Precio de almacenar un millón de tókenes durante 1 hora. Google lo cobra así.
 }
+
 
 export interface PreciosTextoAVoz {
 	MinutoAudio: number;
@@ -81,6 +85,7 @@ export interface ProveedorTextoAVoz {
 	Url: string;
 	Formato: FormatoProveedorTextoAVoz;
 }
+
 
 export interface ConectorTextoAVoz {
 	Nombre: string;

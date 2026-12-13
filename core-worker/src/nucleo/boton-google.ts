@@ -14,12 +14,14 @@ interface UsuarioBD { IdUsuario: string; Rol: string; Estado: string; }
 
 interface IdentidadBD { IdIdentidad: string; IdUsuario: string; Correo: string; }
 
+
 export interface ResultadoEntradaGoogle {
 	Resultado: ResultadoGoogle;
 	Error?: string;
 	UrlRedirección?: string;
 	IdUsuario?: string;
 }
+
 
 export enum ResultadoGoogle {
 	Redirigido, SesiónCreada, YaAutenticado, UsuarioNoActivo, EstadoInválido, CorreoNoVerificado, ErrorIntercambioToken,
@@ -135,7 +137,8 @@ export async function ProcesarRespuestaGoogle(contexto: Contexto): Promise<Resul
 	try {
 
         const cuerpoToken = new URLSearchParams({
-            code: código, client_id: contexto.Entorno.ID_CLIENTE_GOOGLE, client_secret: contexto.Entorno.CLAVE_CLIENTE_GOOGLE, redirect_uri: urlRedirección,
+            code: código, client_id: contexto.Entorno.ID_CLIENTE_GOOGLE, client_secret: contexto.Entorno.CLAVE_CLIENTE_GOOGLE,
+            redirect_uri: urlRedirección,
             grant_type: 'authorization_code'
         });
 
@@ -435,9 +438,11 @@ export interface OpcionesVerificación { audience: string; nonce?: string; fetch
 
 interface CabeceraJwt { alg: string; kid: string; typ?: string; } // No renombrar ninguna de las propiedades para mantener compatibilidad con Google.
 
+
 interface ContenidoJwt {
 	sub?: unknown; email?: unknown; email_verified?: unknown; iss?: unknown; aud?: unknown; exp?: unknown; nonce?: unknown; // No renombrar ninguna de las propiedades para mantener compatibilidad con Google.
 }
+
 
 interface ClaveJwk { kid: string; n: string; e: string; kty: string; alg: string; use: string; } // No renombrar ninguna de las propiedades para mantener compatibilidad con Google.
 
@@ -540,7 +545,8 @@ async function ImportarClaveRsa(claveJwk: ClaveJwk): Promise<CryptoKey> {
 }
 
 
-async function VerificarFirmaRs256(clavePublica: CryptoKey, firma: Uint8Array<ArrayBuffer>, mensajeAFirmar: string ): Promise<boolean> {
+async function VerificarFirmaRs256(clavePublica: CryptoKey, firma: Uint8Array<ArrayBuffer>,
+	mensajeAFirmar: string ): Promise<boolean> {
 
 	const encoder = new TextEncoder();
 	const datos = encoder.encode(mensajeAFirmar);
