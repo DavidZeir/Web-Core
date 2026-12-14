@@ -25,8 +25,8 @@ Está construido con TypeScript, HTML y HTMX sobre Cloudflare Workers. Cada proy
 
 Una cuenta gratuita de Cloudflare basta para publicar un sitio básico en `workers.dev` o con tu propio dominio. El registro y la renovación del dominio se pagan aparte.
 
-1. Crea una carpeta vacía para tu sitio en tu computador.
-2. En tu programa de IA, crea un proyecto, selecciona la carpeta de tu sitio y abre una conversación dentro del proyecto. Así podrás ver los archivos y revisar los cambios a medida que la IA trabaja.
+1. Crea una carpeta para tu proyecto o usa la que ya tienes. La IA creará el sitio en la subcarpeta `Web/`, salvo que le indiques otra ubicación.
+2. En tu programa de IA, abre esa carpeta como proyecto e inicia una conversación allí. Así podrás ver los archivos y revisar los cambios a medida que la IA trabaja.
 3. Pega este mensaje en esa conversación.
 
-> Sigue esta guía y crea un sitio nuevo con Web Core en la carpeta de este proyecto. https://raw.githubusercontent.com/DavidZeir/Web-Core/main/Crear%20un%20sitio.md
+> Sigue esta guía y crea un sitio nuevo con Web Core. https://raw.githubusercontent.com/DavidZeir/Web-Core/main/Crear%20un%20sitio.md

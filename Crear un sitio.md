@@ -6,7 +6,7 @@ Todo sitio nuevo requiere una cuenta de Cloudflare y una base de datos D1 en esa
 
 ## Antes de continuar
 
-Comprueba que esta conversación esté dentro del proyecto del sitio en el programa de IA y que el proyecto tenga abierta la carpeta correcta. Cambiar de carpeta en la terminal por sí solo no vincula el chat al proyecto.
+Comprueba que esta conversación esté en el proyecto correcto del programa de IA. La carpeta abierta puede ser la del sitio o la del proyecto que lo contiene. Cambiar de carpeta en la terminal por sí solo no vincula el chat al proyecto.
 
 - **Si no puedes comprobarlo**, pregunta al Director en qué proyecto abrió esta conversación y qué carpeta seleccionó. Espera su confirmación.
 - **Si estás en un chat general, en la plantilla o en otro proyecto**, detente. No ejecutes comandos ni crees archivos. Ayúdalo a [pasar la conversación al proyecto del sitio](#cómo-pasar-la-conversación-al-proyecto-del-sitio).
@@ -17,8 +17,8 @@ Comprueba que esta conversación esté dentro del proyecto del sitio en el progr
 
 Explícale que así podrá ver los archivos y revisar los cambios mientras trabajas. Dale estas instrucciones con la ruta que eligió.
 
-1. Si el sitio es nuevo, crea una carpeta vacía fuera de la carpeta de Web Core. Si ya tienes la carpeta del sitio, úsala.
-2. En tu programa de IA, crea o abre un proyecto que apunte a la carpeta del sitio. Abre una conversación dentro de ese proyecto.
+1. Si empiezas desde cero, crea una carpeta vacía fuera de la plantilla de Web Core. Si ya tienes un proyecto para el sitio, usa la carpeta de ese proyecto.
+2. En tu programa de IA, abre esa carpeta como proyecto e inicia una conversación allí.
 3. Pega allí el mensaje que te dejo para continuar.
 
 Dale un mensaje listo para copiar con el enlace a [esta guía](https://raw.githubusercontent.com/DavidZeir/Web-Core/main/Crear%20un%20sitio.md), la ruta, el nombre y las decisiones ya tomadas. Omite las claves. Termina ahí tu respuesta. La nueva conversación debe comprobar la carpeta antes de continuar.
@@ -45,7 +45,9 @@ El Director puede [conectar la IA al sitio ahora](#ia-en-el-sitio) o dejarlo par
 
 ## Crear el proyecto
 
-1. Usa como destino la ruta absoluta de la carpeta abierta. Debe estar vacía, salvo `.claude/settings.local.json` si Claude Code ya guardó permisos locales. Consérvalos. Si hay otros archivos, detente sin borrarlos ni crear otra carpeta dentro. Ayuda al Director a [abrir otra carpeta vacía](#cómo-pasar-la-conversación-al-proyecto-del-sitio).
+1. Usa la subcarpeta `Web/` del proyecto sin pedir confirmación, incluso si el proyecto está vacío. Si el Director indicó otra ubicación, úsala en su lugar. Pasa al generador la ruta absoluta del destino.
+   - Si el destino ya existe, debe estar vacío, salvo por `.claude/settings.local.json` si Claude Code guardó permisos locales. Consérvalos.
+   - Si contiene otros archivos, detente y acuerda otra ubicación con el Director sin borrar ni sobrescribir nada.
 2. Comprueba Git, npm y Node.js. Clona la [plantilla pública](https://github.com/DavidZeir/Web-Core) con `git clone --depth 1 https://github.com/DavidZeir/Web-Core.git RUTA_TEMPORAL` en otra carpeta, fuera del destino. Comprueba `engines.node` en el `package.json` de la carpeta que termina en `-worker`. Usa una versión compatible.
 3. Deriva un nombre corto que empiece por una letra y use solo letras inglesas minúsculas, números y guiones. Evita `core`. Asigna un número de proyecto positivo distinto de `9999`. [Conecta la cuenta y obtén el identificador definitivo de D1](#conectar-cloudflare). Si falta autorización, ayuda al Director a completarla y retoma aquí antes de generar el sitio.
 4. Confirma la dirección del sitio según [Dominio y reenvío](#dominio-y-reenvío). Desde la raíz de la plantilla, ejecuta el generador con los datos del proyecto.
@@ -56,7 +58,7 @@ El Director puede [conectar la IA al sitio ahora](#ia-en-el-sitio) o dejarlo par
 node Programas/crear-proyecto.mts --destino "RUTA_ABSOLUTA" --nombre faro --nombre-correcto "Faro" --dominio faro-worker.ejemplo.workers.dev --correo-administrador contacto@example.com --numero-proyecto 1004 --id-base-de-datos ID_REAL_DE_D1 --ingreso ninguno
 ```
 
-Continúa en el sitio creado. Lee su [AGENTS.md](AGENTS.md). La carpeta del Worker, el programa que atiende las solicitudes del sitio, termina en `-worker`. Las rutas `src/` y `cloudflare.config.ts` parten de esa carpeta. El generador solo viene en la plantilla.
+Continúa en la carpeta de destino. Esa es la raíz del sitio para los siguientes pasos, aunque sea una subcarpeta del proyecto. Lee su [AGENTS.md](AGENTS.md). La carpeta del Worker, el programa que atiende las solicitudes del sitio, termina en `-worker`. Las rutas `src/` y `cloudflare.config.ts` parten de esa carpeta. El generador solo viene en la plantilla.
 
 ## Preparar el primer arranque
 
