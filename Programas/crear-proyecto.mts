@@ -192,7 +192,7 @@ function MostrarLoQueFalta(): void { // Lo que el generador no hace, porque es d
 
 	const pasos = [
 		`Instala las dependencias desde una terminal normal con npm ci --prefix "${path.join(Valores.Destino, Worker)}".`,
-		'Inicia un repositorio local con git init en la raíz del proyecto para que las reglas puedan revisar sus archivos.',
+		'En la raíz del sitio, comprueba con git rev-parse --show-toplevel si ya pertenece a un repositorio. Ejecuta git init allí solo si el sitio está fuera de un repositorio.',
 		'Ejecuta npm run iniciar en esa raíz para preparar la base local y abrir el sitio. Allí también puedes usar npm run verificador completo.',
 		`En ${Worker}, ejecuta npm run build para compilar y npm run simular-publicacion para comprobar la publicación sin subir nada.`,
 		`Antes de publicar, comprueba el identificador de bd-${Valores.Nombre} en cloudflare.config.ts, el dominio y el número de proyecto ${Valores.NúmeroProyecto} en src/configuracion.ts. Cada proyecto de la cuenta necesita un número distinto para sus limitadores.`,

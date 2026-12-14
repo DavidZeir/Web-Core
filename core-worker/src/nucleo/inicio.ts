@@ -65,7 +65,7 @@ export async function Resolver(contexto: Contexto): Promise<Response> {
 	let solicitudEfectiva: Request;
 	let rutaEfectiva: string;
 
-	if (IdiomasSoportados.length > 1) {
+	if (IdiomasSoportados.length > 1 && contexto.Url.pathname !== '/salud') { // La comprobación de salud debe responder en la ruta exacta que Cloudflare excluye de la caché.
 
 		const rutaCambioIdioma = ResolverCambioManualIdioma(contexto.Url);
 		if (rutaCambioIdioma) {
@@ -83,7 +83,7 @@ export async function Resolver(contexto: Contexto): Promise<Response> {
 
 		}
 
-	} else { // Un idioma.
+	} else { // Sitios de un solo idioma y solicitudes a /salud.
 		rutaEfectiva = contexto.Url.pathname;
 		solicitudEfectiva = CrearSolicitudConIdioma(contexto, IdiomaPredeterminado, rutaEfectiva);
 	}

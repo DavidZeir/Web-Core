@@ -18,7 +18,7 @@ import * as v from 'valibot';
 
 const MilisegundosIntervaloLatido = 10_000; // Intervalo en el que se emite 'señal-de-vida' para mantener viva la conexión HTTP durante procesamiento largo sin tokens emitidos.
 
-const MáximosCarácteresMensajeUsuario = 50_000; // Límite máximo de carácteres combinados (MensajeUsuario + MensajeSistema) antes de llamar a cualquier modelo.
+const MáximosCarácteresMensajeUsuario = 100_000; // Límite máximo de carácteres combinados (MensajeUsuario + MensajeSistema) antes de llamar a cualquier modelo.
 
 const MilisegundosMáximosModeraciónContenido = 2_000; // Margen preventivo para ser en exceso prevenido ante posibles vencimientos ocasionales de moderación. Parece que podrían ocurrir en algunos casos, aunque no existe evidencia concluyente.
 

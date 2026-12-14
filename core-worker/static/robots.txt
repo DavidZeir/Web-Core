@@ -1,7 +1,17 @@
 User-agent: *
-Content-signal: search=yes, ai-train=no
+Content-signal: search=yes
 Allow: /
 Disallow: /salud
+Disallow: /entrar$
+Disallow: /entrar?
+Disallow: /entrar/
+Disallow: /entrar-con-correo
+Disallow: /entrar-con-google
+Disallow: /en/entrar$
+Disallow: /en/entrar?
+Disallow: /en/entrar/
+Disallow: /en/entrar-con-correo
+Disallow: /en/entrar-con-google
 Disallow: /ejemplo
 Disallow: /ejemplo-ia
 Disallow: /ejemplo-alerta

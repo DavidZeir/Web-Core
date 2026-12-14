@@ -33,7 +33,6 @@ test('la compilación del sitio generado muestra los cambios con la seguridad de
 		const directivas = await robots.text();
 		expect(directivas.split(/\r?\n/)).toContain('Sitemap: https://' + DominioNuevo + '/sitemap.xml');
 		expect(directivas).toMatch(/^Content-signal:.*\bsearch=yes\b/im);
-		expect(directivas).toMatch(/^Content-signal:.*\bai-train=no\b/im);
 		const mapa = await page.request.get(new URL('/sitemap.xml', dirección).href);
 		const páginas = [...(await mapa.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 		expect(páginas.sort()).toEqual(['https://' + DominioNuevo + '/', 'https://' + DominioNuevo + '/en']); // La plantilla solo publica las dos versiones de la portada.
